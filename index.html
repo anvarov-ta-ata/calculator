@@ -13124,25 +13124,84 @@ html{ scrollbar-gutter: stable; }
 </script>
 
 <script>
-/* Install the ticker guard after the legacy ticker functions have been declared. */
+/* Verified independent oil ticker. Legacy price estimates remain isolated from the ticker. */
 (function(){
   var stale = {
-    brent:'113.00 $/bbl', wti:'106.00 $/bbl', urals:'100.00 $/bbl', gold:'3300 $/oz',
-    espo:'99.00 $/bbl', usd_rub:'81.91 ₽', eur_rub:'93.16 ₽', cny_rub:'11.89 ₽',
+    gold:'3300 $/oz', espo:'99.00 $/bbl', usd_rub:'81.91 ₽', eur_rub:'93.16 ₽', cny_rub:'11.89 ₽',
     gbp_rub:'106.50 ₽', silver:'33.50 $/oz', copper:'4.85 $/lb', plat:'980 $/oz',
     alum:'2450 $/t', nickel:'16800 $/t', natgas:'3.85 $/mmbtu', sp500:'5850',
     nasdaq:'20400', moex:'2980', dubai:'101.50 $/bbl'
   };
   var original = window.setTick;
   if (typeof original !== 'function') return;
+  var grades = ['brent','wti','urals'];
+  var sources = {
+    brent:'EIA / FRED · Brent Europe spot',
+    wti:'EIA / FRED · WTI Cushing spot',
+    urals:'TankerMap / KuzTerm · Urals daily close (indicative)'
+  };
   window.setTick = setTick = function(id,value,change){
-    if(id==='urals'){
-      var directFresh=window._uralsDirectQuoteValue&&window._uralsDirectQuoteTs&&Date.now()-window._uralsDirectQuoteTs<30*60*1000;
-      return original(id,directFresh?window._uralsDirectQuoteValue:'—',null);
-    }
-    if (stale[id] === String(value)) return original(id,'—',null);
+    // Only the validated feed below may paint these three prices.
+    if(grades.indexOf(id)!==-1) return;
+    if(stale[id]===String(value)) return original(id,'—',null);
     return original(id,value,change);
   };
+  function validQuote(id,q){
+    if(!q || q.source!==sources[id] || typeof q.date!=='string' ||
+       !/^\d{4}-\d{2}-\d{2}$/.test(q.date) ||
+       typeof q.price!=='number' || !Number.isFinite(q.price) || q.price<=0 ||
+       typeof q.previous!=='number' || !Number.isFinite(q.previous) || q.previous<=0) return false;
+    var time=Date.parse(q.date+'T00:00:00Z');
+    if(!Number.isFinite(time) || new Date(time).toISOString().slice(0,10)!==q.date) return false;
+    var age=Math.floor((Date.now()-time)/86400000);
+    return age>=0 && age<=(id==='urals'?5:10);
+  }
+  function paint(id,q){
+    var ok=validQuote(id,q), pct=ok?100*(q.price/q.previous-1):null;
+    var title=ok?q.source+' · USD/баррель · дата наблюдения '+q.date+' · дневные данные, не realtime':'Нет подтверждённых актуальных данных';
+    ['','_clone'].forEach(function(suffix){
+      var el=document.getElementById('t_'+id+suffix);
+      if(el){el.textContent=ok?q.price.toFixed(2)+' $/bbl':'Нет данных';el.title=title;}
+      var badge=document.getElementById('t_'+id+'_chg'+suffix);
+      if(badge){
+        badge.textContent=ok?(pct>0?'▲':pct<0?'▼':'')+Math.abs(pct).toFixed(2)+'% · '+q.date.slice(8,10)+'.'+q.date.slice(5,7):'';
+        badge.className='tick-chg'+(ok&&pct!==0?(pct>0?' tick-up':' tick-down'):'');
+        badge.title=title;
+      }
+    });
+  }
+  var updating=false;
+  async function readFeed(url){
+    var controller=new AbortController(), timer=setTimeout(function(){controller.abort();},10000);
+    try{
+      var response=await fetch(url,{cache:'no-store',signal:controller.signal});
+      if(!response.ok) throw new Error('HTTP '+response.status);
+      return await response.json();
+    }finally{clearTimeout(timer);}
+  }
+  async function refreshVerifiedOilTicker(){
+    if(updating)return;
+    updating=true;
+    try{
+      var data={};
+      // raw GitHub serves the latest bot commit, independently of Pages deployment.
+      try{data=await readFeed('https://raw.githubusercontent.com/anvarov-ta-ata/calculator/main/oil-ticker-data.json');}catch(e){}
+      if(!grades.every(function(id){return validQuote(id,data&&data[id]);})){
+        try{
+          var same=await readFeed('./oil-ticker-data.json?refresh='+Date.now());
+          grades.forEach(function(id){if(validQuote(id,same&&same[id])&&(!validQuote(id,data&&data[id])||same[id].date>data[id].date)){if(!data||typeof data!=='object')data={};data[id]=same[id];}});
+        }catch(e){}
+      }
+      grades.forEach(function(id){paint(id,data&&data[id]);});
+    }finally{updating=false;}
+  }
+  var legacyFetchTicker=window.fetchTicker;
+  if(typeof legacyFetchTicker==='function'){
+    window.fetchTicker=fetchTicker=function(){
+      refreshVerifiedOilTicker();
+      return legacyFetchTicker.apply(this,arguments);
+    };
+  }
 })();
 </script>
 
