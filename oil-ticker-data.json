@@ -1,0 +1,20 @@
+{
+  "brent": {
+    "date": "2026-12-08",
+    "price": 101.36,
+    "previous": 95.19,
+    "source": "EIA / FRED · Brent Europe spot"
+  },
+  "wti": {
+    "date": "2026-12-08",
+    "price": 84.21,
+    "previous": 83.58,
+    "source": "EIA / FRED · WTI Cushing spot"
+  },
+  "urals": {
+    "date": "2026-12-14",
+    "price": 57.66246657,
+    "previous": 62.02325059,
+    "source": "TankerMap / KuzTerm · Urals daily close (indicative)"
+  }
+}
