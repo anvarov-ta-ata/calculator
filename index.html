@@ -13136,9 +13136,9 @@ html{ scrollbar-gutter: stable; }
   if (typeof original !== 'function') return;
   var grades = ['brent','wti','urals'];
   var sources = {
-    brent:'EIA / FRED · Brent Europe spot',
-    wti:'EIA / FRED · WTI Cushing spot',
-    urals:'TankerMap / KuzTerm · Urals daily close (indicative)'
+    brent:['Yahoo Finance · Brent futures (BZ=F)','TankerMap / KuzTerm · BRENT daily close (indicative)'],
+    wti:['Yahoo Finance · WTI futures (CL=F)','TankerMap / KuzTerm · WTI daily close (indicative)'],
+    urals:['TankerMap / KuzTerm · Urals daily close (indicative)']
   };
   window.setTick = setTick = function(id,value,change){
     // Only the validated feed below may paint these three prices.
@@ -13147,24 +13147,35 @@ html{ scrollbar-gutter: stable; }
     return original(id,value,change);
   };
   function validQuote(id,q){
-    if(!q || q.source!==sources[id] || typeof q.date!=='string' ||
+    if(!q || sources[id].indexOf(q.source)===-1 || typeof q.date!=='string' ||
        !/^\d{4}-\d{2}-\d{2}$/.test(q.date) ||
        typeof q.price!=='number' || !Number.isFinite(q.price) || q.price<=0 ||
        typeof q.previous!=='number' || !Number.isFinite(q.previous) || q.previous<=0) return false;
     var time=Date.parse(q.date+'T00:00:00Z');
     if(!Number.isFinite(time) || new Date(time).toISOString().slice(0,10)!==q.date) return false;
     var age=Math.floor((Date.now()-time)/86400000);
-    return age>=0 && age<=(id==='urals'?5:10);
+    if(age<0 || age>(id==='urals'?5:3)) return false;
+    if(q.source.indexOf('Yahoo Finance')===0){
+      var quoted=Date.parse(q.quoteTime);
+      if(!Number.isFinite(quoted) || new Date(quoted).toISOString().slice(0,10)!==q.date ||
+         Date.now()-quoted>3*86400000 || quoted>Date.now()+300000) return false;
+    }
+    return true;
   }
   function paint(id,q){
     var ok=validQuote(id,q), pct=ok?100*(q.price/q.previous-1):null;
-    var title=ok?q.source+' · USD/баррель · дата наблюдения '+q.date+' · дневные данные, не realtime':'Нет подтверждённых актуальных данных';
+    var timed=ok&&q.source.indexOf('Yahoo Finance')===0;
+    var dateLabel=ok?q.date.slice(8,10)+'.'+q.date.slice(5,7):'';
+    if(timed){
+      dateLabel=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(q.quoteTime));
+    }
+    var title=ok?q.source+' · USD/баррель · '+(timed?'котировка '+dateLabel+' (ЕКБ) · биржевые данные с задержкой':'дата наблюдения '+q.date+' · дневные данные, не realtime'):'Нет подтверждённых актуальных данных';
     ['','_clone'].forEach(function(suffix){
       var el=document.getElementById('t_'+id+suffix);
       if(el){el.textContent=ok?q.price.toFixed(2)+' $/bbl':'Нет данных';el.title=title;}
       var badge=document.getElementById('t_'+id+'_chg'+suffix);
       if(badge){
-        badge.textContent=ok?(pct>0?'▲':pct<0?'▼':'')+Math.abs(pct).toFixed(2)+'% · '+q.date.slice(8,10)+'.'+q.date.slice(5,7):'';
+        badge.textContent=ok?(pct>0?'▲':pct<0?'▼':'')+Math.abs(pct).toFixed(2)+'% · '+dateLabel:'';
         badge.className='tick-chg'+(ok&&pct!==0?(pct>0?' tick-up':' tick-down'):'');
         badge.title=title;
       }
