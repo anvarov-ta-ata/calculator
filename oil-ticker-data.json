@@ -1,22 +1,22 @@
 {
   "brent": {
-    "date": "2026-12-14",
-    "price": 85.1,
-    "previous": 84.77,
+    "date": "2026-12-15",
+    "price": 82.4,
+    "previous": 83.3,
     "source": "Yahoo Finance · Brent futures (BZ=F)",
-    "quoteTime": "2026-12-14T19:13:02+00:00"
+    "quoteTime": "2026-12-15T14:35:43+00:00"
   },
   "wti": {
-    "date": "2026-12-14",
-    "price": 77.92,
-    "previous": 77.2,
+    "date": "2026-12-15",
+    "price": 76.6,
+    "previous": 77.52,
     "source": "Yahoo Finance · WTI futures (CL=F)",
-    "quoteTime": "2026-12-14T19:13:16+00:00"
+    "quoteTime": "2026-12-15T14:35:50+00:00"
   },
   "urals": {
-    "date": "2026-12-14",
-    "price": 57.49246657,
-    "previous": 62.02325059,
+    "date": "2026-12-15",
+    "price": 56.82081649,
+    "previous": 56.92246657,
     "source": "TankerMap / KuzTerm · Urals daily close (indicative)"
   }
 }
