@@ -162,6 +162,11 @@ function ataSafeFilename(value){
         <div class="tick-item"><span class="tick-label">🛢 WTI</span><span class="tick-val" style="color:#c8a84b" id="t_wti">—</span><span class="tick-chg" id="t_wti_chg"></span></div>
         <div class="tick-item"><span class="tick-label">🛢 URALS</span><span class="tick-val" style="color:#c84040" id="t_urals">—</span><span class="tick-chg" id="t_urals_chg"></span></div>
         <div class="tick-item"><span class="tick-label" style="color:#e5c76b">GOLD</span><span class="tick-val" style="color:#e5c76b" id="t_gold">—</span><span class="tick-chg" id="t_gold_chg"></span></div>
+        <div class="tick-item"><span class="tick-label" style="color:#c0c0c0">SILVER</span><span class="tick-val" style="color:#c0c0c0" id="t_silver">—</span><span class="tick-chg" id="t_silver_chg"></span></div>
+        <div class="tick-item"><span class="tick-label" style="color:#d68a5b">COPPER</span><span class="tick-val" style="color:#d68a5b" id="t_copper">—</span><span class="tick-chg" id="t_copper_chg"></span></div>
+        <div class="tick-item"><span class="tick-label" style="color:#a8c1d4">ALUMINIUM</span><span class="tick-val" style="color:#a8c1d4" id="t_alum">—</span><span class="tick-chg" id="t_alum_chg"></span></div>
+        <div class="tick-item"><span class="tick-label" style="color:#d4d7dd">PLATINUM</span><span class="tick-val" style="color:#d4d7dd" id="t_plat">—</span><span class="tick-chg" id="t_plat_chg"></span></div>
+        <div class="tick-item"><span class="tick-label" style="color:#b9bcca">PALLADIUM</span><span class="tick-val" style="color:#b9bcca" id="t_palladium">—</span><span class="tick-chg" id="t_palladium_chg"></span></div>
         </div>
     <div style="position:absolute;left:0;top:0;bottom:0;width:30px;background:linear-gradient(90deg,#050709,transparent);pointer-events:none;z-index:1"></div>
     <div style="position:absolute;right:0;top:0;bottom:0;width:30px;background:linear-gradient(270deg,#050709,transparent);pointer-events:none;z-index:1"></div>
@@ -13134,14 +13139,26 @@ html{ scrollbar-gutter: stable; }
   };
   var original = window.setTick;
   if (typeof original !== 'function') return;
-  var grades = ['brent','wti','urals'];
+  var grades = ['brent','wti','urals','gold','silver','copper','alum','plat','palladium'];
   var sources = {
     brent:['Yahoo Finance · Brent futures (BZ=F)','TankerMap / KuzTerm · BRENT daily close (indicative)'],
     wti:['Yahoo Finance · WTI futures (CL=F)','TankerMap / KuzTerm · WTI daily close (indicative)'],
-    urals:['TankerMap / KuzTerm · Urals daily close (indicative)']
+    urals:['TankerMap / KuzTerm · Urals daily close (indicative)'],
+    gold:['Yahoo Finance · Gold futures (GC=F)'],
+    silver:['Yahoo Finance · Silver futures (SI=F)'],
+    copper:['Yahoo Finance · Copper futures (HG=F)'],
+    alum:['Yahoo Finance · Aluminum futures (ALI=F)'],
+    plat:['Yahoo Finance · Platinum futures (PL=F)'],
+    palladium:['Yahoo Finance · Palladium futures (PA=F)']
+  };
+  var units = {
+    brent:['$/bbl','USD/баррель'],wti:['$/bbl','USD/баррель'],urals:['$/bbl','USD/баррель'],
+    gold:['$/oz','USD/тройская унция'],silver:['$/oz','USD/тройская унция'],
+    copper:['$/lb','USD/фунт'],alum:['$/t','USD/метрическая тонна'],
+    plat:['$/oz','USD/тройская унция'],palladium:['$/oz','USD/тройская унция']
   };
   window.setTick = setTick = function(id,value,change){
-    // Only the validated feed below may paint these three prices.
+    // Only the validated feed below may paint these oil and metals prices.
     if(grades.indexOf(id)!==-1) return;
     if(stale[id]===String(value)) return original(id,'—',null);
     return original(id,value,change);
@@ -13169,10 +13186,10 @@ html{ scrollbar-gutter: stable; }
     if(timed){
       dateLabel=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(q.quoteTime));
     }
-    var title=ok?q.source+' · USD/баррель · '+(timed?'котировка '+dateLabel+' (ЕКБ) · биржевые данные с задержкой':'дата наблюдения '+q.date+' · дневные данные, не realtime'):'Нет подтверждённых актуальных данных';
+    var title=ok?q.source+' · '+units[id][1]+' · '+(timed?'котировка '+dateLabel+' (ЕКБ) · биржевые данные с задержкой':'дата наблюдения '+q.date+' · дневные данные, не realtime'):'Нет подтверждённых актуальных данных';
     ['','_clone'].forEach(function(suffix){
       var el=document.getElementById('t_'+id+suffix);
-      if(el){el.textContent=ok?q.price.toFixed(2)+' $/bbl':'Нет данных';el.title=title;}
+      if(el){el.textContent=ok?q.price.toFixed(id==='copper'?4:2)+' '+units[id][0]:'Нет данных';el.title=title;}
       var badge=document.getElementById('t_'+id+'_chg'+suffix);
       if(badge){
         badge.textContent=ok?(pct>0?'▲':pct<0?'▼':'')+Math.abs(pct).toFixed(2)+'% · '+dateLabel:'';
