@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Fetch delayed futures and Urals quotes
+      - name: Fetch delayed oil and metals futures and Urals quotes
         shell: bash
         run: |
           python3 - <<'PY'
@@ -80,6 +80,11 @@ jobs:
                       tanker(key,key.upper(),key.upper())
                   except Exception as fallback:
                       print(key,'TankerMap unavailable:',fallback)
+          for key,symbol,label in [('gold','GC=F','Gold futures (GC=F)'),('silver','SI=F','Silver futures (SI=F)'),('copper','HG=F','Copper futures (HG=F)'),('alum','ALI=F','Aluminum futures (ALI=F)'),('plat','PL=F','Platinum futures (PL=F)'),('palladium','PA=F','Palladium futures (PA=F)')]:
+              try:
+                  yahoo(key,symbol,label)
+              except Exception as exc:
+                  print(key,'Yahoo unavailable:',exc)
           try:
               tanker('urals','URALS','Urals',5)
           except Exception as exc:
