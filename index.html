@@ -3512,7 +3512,7 @@ function drawIPR(){var e=document.getElementById("twin_ipr_canvas");if(e&&twinMo
     <div style="padding:0 0 8px">
         <div style="font-family:var(--font-head);font-size:.6rem;color:#fff;letter-spacing:2px;margin-bottom:10px">📐 ВСЕ РАСЧЁТЫ · <span id="ac_lang_label">калькуляторы</span><script>document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("ac_lang_label");if(e&&window.calcs){var n=window.calcs.length;e.textContent=(window.atLang||"ru")==="en"?n+" calculations":(function(n){var m=n%100,d=n%10;return n+" "+(m>=11&&m<=14?"расчётов":d===1?"расчёт":d>=2&&d<=4?"расчёта":"расчётов");})(n);}});</script></div>
         <div style="position:relative;margin-bottom:10px">
-            <input id="ac_search" type="text" placeholder="Поиск расчёта..." autocomplete="off"
+            <input id="ac_search" type="text" placeholder="АТА SMART — поиск расчёта" autocomplete="off"
                 style="width:100%;background:#1c1c1e;border:none;border-radius:12px;padding:11px 38px 11px 14px;color:#fff;font-family:var(--font-head);font-size:.8rem;letter-spacing:1px;outline:none;box-sizing:border-box;"
                 oninput="acSearch(this.value)">
             <span id="ac_search_clear" onclick="acSearchClear()" style="display:none;position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#8e8e93;cursor:pointer;font-size:1.1rem;">✕</span>
@@ -5438,6 +5438,62 @@ function calcKSHD() {
 }
 function toggleFlOther(sel){var w=document.getElementById("fl_other_wrap");if(w)w.style.display=sel.value==="Другое"?"block":"none";}
 function appendFlAction(val){var inp=document.getElementById("fl_action");if(!inp)return;inp.value=inp.value?inp.value.replace(/,\s*$/,"")+", "+val:val;}
+/* ATA SMART — local calculator search, no external AI or network. */
+function ataSmartFindCalcs(query, allCalcs, lang) {
+  function norm(s) { return String(s || '').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim().replace(/\s+/g,' '); }
+  var stop = new Set(('как какой какая какое какие сколько мне нужно надо необходима необходимо можно найти покажи подскажи пожалуйста рассчитать посчитать вычислить определить оценить узнать расчитать расчет рассчет расчетать расчетный вычисление расчетов для при по из на от до и в во с со у о об за к через of the a an in on for to by how calculate compute find what is can i please show').split(' '));
+  var groups = [
+    ['нкт',/^(нкт|tubing)$/],['уэцн',/^(уэцн|эцн|esp)$/],['пэд',/^(пэд|эпэд)$/],
+    ['объем',/^объем(а|е|ом|ы|ов|у)?$/],['давление',/^давлени/],['дебит',/^дебит/],
+    ['нефть',/^нефт/],['жидкость',/^жидкост/],['скважина',/^скважин/],
+    ['затруб',/^затруб/],['забой',/^забо[йеяю]/],['труба',/^труб(а|ы|е|у|ой|ам|ах|опровод.*)?$/],
+    ['энергия',/^(электроэнерги|энергопотреб|энергии|энергия|энергию|энергией|энергозатрат)/],
+    ['потери',/^(потер|недобор|теряем|теряе|терять|потеря)/],
+    ['простой',/^просто(й|я|е|и|ев|ями|ям|ю)$/],['обводненность',/^обводнен/],
+    ['глушение',/^глушени/],['плотность',/^плотност/],['мощность',/^мощност/],
+    ['насос',/^насос/],['коррозия',/^коррози/],['перепад',/^перепад/],
+    ['частота',/^частот/],['напор',/^напор/],['скорость',/^скорост/],
+    ['температура',/^температур/],['расход',/^расход/],['добыча',/^добыч/]
+  ];
+  function canonical(w) { for(var i=0;i<groups.length;i++) if(groups[i][1].test(w)) return groups[i][0]; return w; }
+  function words(s, dropStop) { var n=norm(s); return n?n.split(' ').filter(function(w){return !dropStop || !stop.has(w);}).map(canonical):[]; }
+  function match(a,b) { return a===b || (a.length>=4 && b.length>=4 && (a.indexOf(b)===0 || b.indexOf(a)===0)); }
+  function titleOf(c,l) { return typeof c.title==='object'?(c.title[l]||c.title.ru||''):(c.title||''); }
+  var raw=String(query||'').trim().toLowerCase(), full=norm(raw);
+  if(!full) return [];
+  var q=full.replace(/\b(?:electric submersible pump)\b/g,'esp')
+    .replace(/насосно компрессорн[а-я]* труб[а-я]*/g,'нкт')
+    .replace(/затрубн[а-я]* пространств[а-я]*/g,'затруб')
+    .replace(/(?:расход|потребление|потребляемая) электроэнергии/g,'энергопотребление');
+  var tokens=Array.from(new Set(words(q,true)));
+  var innerVolume=tokens.indexOf('объем')>=0 && tokens.indexOf('нкт')>=0 && tokens.indexOf('затруб')<0 && !/межтруб|кольцев|между/.test(q);
+  if(innerVolume) tokens=tokens.filter(function(w){return w!=='жидкость' && !/^внутрен|^внутри/.test(w);});
+  var found=[];
+  allCalcs.forEach(function(c,index){
+    if(!c||!c.title)return;
+    var primary=titleOf(c,lang), ru=norm(titleOf(c,'ru')), en=norm(titleOf(c,'en'));
+    var rawMatch=primary.toLowerCase().indexOf(raw)>=0;
+    var exact=norm(primary).indexOf(full)>=0;
+    var titleTokens=words(ru+' '+en,false), alias=[];
+    if(ru==='объем трубопровода') alias=alias.concat(['нкт','жидкость','внутренний','внутри']);
+    if(/^потери добычи при простое/.test(ru)||/^недобор добычи нефть/.test(ru)) alias.push('нефть','простой','потери');
+    if(/объем затрубного пространства/.test(ru)) alias.push('межтрубный','кольцевой','жидкость');
+    if(/энергопотребление уэцн/.test(ru)) alias.push('насос','электроэнергия','энергия','потребление');
+    var hits=0, directHits=0;
+    tokens.forEach(function(w){
+      if(titleTokens.some(function(t){return match(w,t);})){hits++;directHits++;}
+      else if(alias.some(function(t){return match(w,canonical(t));}))hits++;
+    });
+    if(innerVolume&&/затруб/.test(ru)&&(/жидкости в нкт|внутр[а-я]* нкт|внутри нкт/.test(q)))return;
+    if(!rawMatch&&!exact&&(!tokens.length||hits!==tokens.length))return;
+    var score=(rawMatch?1000:exact?900:0)+directHits*12+(hits-directHits)*8;
+    if(innerVolume&&ru==='объем трубопровода') score+=80;
+    if(innerVolume&&/затруб/.test(ru)) score-=70;
+    found.push({c:c,score:score,index:index});
+  });
+  return found.sort(function(a,b){return b.score-a.score||a.index-b.index;}).map(function(x){return x.c;});
+}
+
 function acSearch(q) {
   var clearBtn = document.getElementById('ac_search_clear');
   var resultsDiv = document.getElementById('ac_search_results');
@@ -5449,10 +5505,7 @@ function acSearch(q) {
   resultsDiv.style.display = 'block';
   var allCalcs = (typeof window.calcs !== 'undefined' ? window.calcs : []);
   var lang = window.appLang === 'en' ? 'en' : 'ru';
-  var results = allCalcs.filter(function(c) {
-    var title = typeof c.title === 'object' ? (c.title[lang] || c.title.ru || '') : (c.title || '');
-    return title.toLowerCase().indexOf(q) >= 0;
-  });
+  var results = ataSmartFindCalcs(q, allCalcs, lang);
   if (results.length === 0) {
     resultsDiv.innerHTML = '<div style="padding:20px;text-align:center;color:#8e8e93;font-family:var(--font-head);font-size:.7rem;letter-spacing:1px;">Ничего не найдено</div>';
     return;
@@ -5496,7 +5549,7 @@ function acSearch(q) {
   });
   var countEl = document.createElement('div');
   countEl.style.cssText = 'font-family:var(--font-head);font-size:.55rem;color:#8e8e93;letter-spacing:1px;margin-bottom:8px;';
-  countEl.textContent = results.length + (lang === 'en' ? ' results' : ' результатов');
+  countEl.textContent = 'АТА SMART · ' + results.length + (lang === 'en' ? ' results' : ' результатов');
   resultsDiv.appendChild(countEl);
   resultsDiv.appendChild(grid);
 }
