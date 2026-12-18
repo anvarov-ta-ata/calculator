@@ -734,8 +734,64 @@ function ataSafeFilename(value){
         </div>
         <div class="nav-primary nav-btn" id="nav_ata_simulator_btn" onclick="ataOpenSimulator()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSimulator()}"><span class="nav-label" id="nav_ata_simulator_label">ATA<br>СИМУЛЯТОР</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_insight_btn" onclick="ataOpenInsight()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenInsight()}"><span id="nav_ata_insight_label" class="nav-label">ATA<br>ДИАГНОСТИКА</span></div>
+        <div class="nav-primary nav-btn" id="nav_ata_flow_btn" onclick="ataOpenFlow()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenFlow()}"><span id="nav_ata_flow_label" class="nav-label">ATA<br>ЦЕПОЧКИ</span></div>
     </div>
 </div><!-- end dash -->
+<style id="ata-flow-style">
+#v_ata_flow{--flow-blue:#4a90d9;--flow-muted:#a1a1aa;color:var(--text,#eee)}
+body.light-theme #v_ata_flow{--flow-muted:#636366;--flow-blue:#1765ad}
+#v_ata_flow [hidden]{display:none!important}
+#v_ata_flow .flow-title{font:800 1.15rem var(--font-head,system-ui);letter-spacing:1.6px}
+#v_ata_flow .flow-card{background:var(--panel2,#1c1c1e);border:1px solid rgba(128,128,128,.25);border-radius:14px;padding:14px;margin:10px 0}
+#v_ata_flow .flow-caption{font:.77rem/1.5 system-ui,sans-serif;color:var(--flow-muted);margin:7px 0;overflow-wrap:anywhere}
+#v_ata_flow .flow-head{font:700 .78rem/1.5 system-ui,sans-serif;margin:8px 0;color:var(--text,#eee)}
+#v_ata_flow input,#v_ata_flow select{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid #676773;border-radius:8px;background:var(--bg,#111);color:var(--text,#eee);font:.85rem system-ui,sans-serif;min-height:40px}
+#v_ata_flow label{display:flex;flex-direction:column;gap:4px;min-width:0;font:.72rem/1.4 system-ui,sans-serif}
+#v_ata_flow .flow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;align-items:stretch}
+#v_ata_flow .flow-grid>label{align-self:stretch}
+#v_ata_flow .flow-grid>label>input{margin-top:auto;flex:0 0 auto}
+#v_ata_flow .flow-scroll{overflow:auto}
+#v_ata_flow table{width:100%;border-collapse:collapse;font:.76rem/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#v_ata_flow td,#v_ata_flow th{padding:9px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.23);white-space:nowrap;color:inherit;vertical-align:middle}
+#v_ata_flow th:first-child{text-align:left;white-space:normal;min-width:115px}
+#v_ata_flow #ata_flow_manual_body td{min-width:90px}
+#v_ata_flow #ata_flow_rows td:last-child{white-space:normal;min-width:108px;text-align:left}
+#v_ata_flow .flow-warn{color:#ff9f0a!important;font-weight:600}
+#v_ata_flow .flow-inrange{color:var(--flow-blue)!important}
+#v_ata_flow .flow-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+#v_ata_flow .flow-summary>div{background:var(--bg,#111);padding:10px 6px;border:1px solid rgba(128,128,128,.25);border-radius:9px;text-align:center;min-width:0}
+#v_ata_flow .flow-summary strong{display:block;color:var(--flow-blue);font:800 1.3rem system-ui,sans-serif}
+#v_ata_flow .flow-summary small{display:block;color:var(--flow-muted);font:.67rem/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+#v_ata_flow canvas{display:block;width:100%;height:210px;color:var(--text,#eee)}
+#v_ata_flow details{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:10px;margin:10px 0}
+#v_ata_flow summary{cursor:pointer;color:var(--flow-blue);font:700 .8rem/1.5 system-ui,sans-serif}
+#v_ata_flow details h4{font:700 .75rem system-ui,sans-serif;color:var(--flow-blue);margin:12px 0 3px}
+#v_ata_flow details p,#v_ata_flow #ata_flow_checks p{font:.77rem/1.55 system-ui,sans-serif;margin:7px 0;overflow-wrap:anywhere}
+#v_ata_flow .flow-action{width:100%;margin-top:8px}
+
+#v_ata_flow .flow-step{border-left:3px solid var(--flow-blue);padding:10px 12px;margin:9px 0;background:var(--bg,#111);border-radius:8px;overflow-wrap:anywhere}
+#v_ata_flow .flow-step h4{margin:0 0 7px;font:700 .88rem/1.35 system-ui;color:var(--flow-blue)}
+#v_ata_flow .flow-out{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font:.8rem/1.4 system-ui;padding:5px 0;border-bottom:1px solid rgba(128,128,128,.15)}
+#v_ata_flow .flow-out strong{font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+#v_ata_flow .flow-arrow{text-align:center;color:var(--flow-blue);font-size:1.15rem;line-height:1}
+#v_ata_flow .flow-check{display:flex;flex-direction:row;align-items:center;gap:10px;padding:5px 0}
+#v_ata_flow .flow-check input{width:20px;min-height:20px;flex:none;accent-color:var(--flow-blue)}
+#v_ata_flow .flow-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+</style>
+<div id="v_ata_flow" class="view">
+<button id="ata_flow_back" class="back-btn" onclick='nav("dash")'>← МЕНЮ</button>
+<div id="ata_flow_title" class="flow-title">ATA ЦЕПОЧКИ</div>
+<p class="flow-caption" id="ata_flow_intro"></p>
+<div class="flow-card">
+<label id="ata_flow_template_label" for="ata_flow_template" class="flow-head">Цепочка</label><select id="ata_flow_template"></select>
+<p class="flow-caption" id="ata_flow_scope"></p>
+<details id="ata_flow_custom" hidden><summary id="ata_flow_custom_label"></summary><div id="ata_flow_steps"></div><p id="ata_flow_custom_note" class="flow-caption"></p></details>
+</div>
+<div class="flow-card"><div class="flow-head" id="ata_flow_data_title"></div><div class="flow-grid" id="ata_flow_fields"></div><button type="button" class="btn btn-outline flow-action" id="ata_flow_clear"></button></div>
+<div class="flow-card"><div class="flow-head" id="ata_flow_results_title"></div><div id="ata_flow_summary" class="flow-summary" aria-live="polite"></div><div id="ata_flow_results"></div><button class="btn btn-gold flow-action" id="ata_flow_share" type="button" disabled></button></div>
+<details><summary id="ata_flow_help_title"></summary><div id="ata_flow_help"></div></details>
+</div>
+
 
 <style id="ata-insight-style">
 #v_ata_insight{--ins-blue:#4a90d9;--ins-muted:#a1a1aa;color:var(--text,#eee)}
@@ -14727,4 +14783,125 @@ brand();
 if(window.MANUAL){for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k].push({icon:"📊",title:eng?"ATA INSIGHT":"ATA ДИАГНОСТИКА",body:eng?["Select a well from the measurement journal or enter two comparable readings manually.","Compare current and previous values; relative changes are not calculated for temperature or percentage readings. A linear trend requires three valid dated readings; a potential outlier uses MAD against at least five previous readings.","Enter verified limits yourself; no preset equipment limits are inferred. Optional energy comparison requires measured kWh and liquid volumes.","All analysis is local. Sharing sends a report only after the user selects an action. Diagnostic flags are prompts to review data, not a root-cause or operating fitness decision."]:["Выберите скважину из журнала замеров или введите два сопоставимых замера вручную.","Сравните текущие и предыдущие значения. Для температуры и процентных показателей относительное изменение не рассчитывается. Линейный тренд требует трёх датированных точек; потенциальный выброс оценивается по MAD относительно минимум пяти предыдущих замеров.","Границы вводятся по подтверждённым данным; автоматические уставки не назначаются. Для сравнения энергоэффективности введите фактические кВт·ч и объёмы жидкости.","Анализ выполняется локально. Отчёт передаётся только после выбора действия пользователем. Диагностические отметки — повод проверить данные, а не установленная причина или подтверждение исправности."]});}}
 })();
 
+</script>
+
+<script id="ata-flow-2026">
+(function(){
+"use strict";
+
+const F={
+q:["Дебит жидкости","Liquid rate","м³/сут","m³/d",0],wc:["Объёмная обводнённость","Volumetric water cut","%","%",0,100],rhoO:["Плотность нефти","Oil density","кг/м³","kg/m³",0,null,true],qo:["Дебит нефти","Oil rate","м³/сут","m³/d",0],qw:["Дебит воды","Water rate","м³/сут","m³/d",0],mo:["Масса нефти в сутки","Oil mass per day","т/сут","t/d",0],days:["Период","Period","сут","d",0,null,true],oilTotal:["Нефть за период","Oil over period","т","t",0],
+qr:["Подача при работе (в пересчёте на 24 ч)","Running flow rate (24h basis)","м³/сут","m³/d",0],rho:["Плотность жидкости","Liquid density","кг/м³","kg/m³",0,null,true],head:["Полный напор насоса","Total pump head","м","m",0],eta:["Общий КПД от электросети до жидкости","Wire-to-liquid efficiency","%","%",0,100,true],hours:["Время работы в сутки","Running time per day","ч","h",0,24],tariff:["Тариф электроэнергии","Electricity tariff","₽/кВт·ч","RUB/kWh",0],ph:["Гидравлическая мощность","Hydraulic power","кВт","kW",0],pe:["Оценка электрической мощности","Estimated electrical power","кВт","kW",0],vol:["Объём за сутки работы","Daily delivered volume","м³","m³",0],energy:["Энергия за сутки (оценка)","Estimated daily energy","кВт·ч","kWh",0],cost:["Затраты на энергию за сутки","Daily energy cost","₽","RUB",0],spec:["Удельная энергия (оценка)","Estimated specific energy","кВт·ч/м³","kWh/m³",0],
+diam:["Внутренний диаметр трубы","Internal pipe diameter","мм","mm",0,null,true],len:["Длина трубы","Pipe length","м","m",0,null,true],lam:["Коэффициент трения Дарси λ (заданный)","Specified Darcy friction factor λ","—","—",0,null,true],area:["Площадь сечения","Cross-sectional area","м²","m²",0],vel:["Средняя скорость","Mean velocity","м/с","m/s",0],pipeVol:["Внутренний объём трубы","Internal pipe volume","м³","m³",0],dp:["Потеря давления на трение","Friction pressure loss","МПа","MPa",0],hf:["Потеря напора на трение","Friction head loss","м","m",0],
+prodRes:["Отбор в пластовых условиях","Reservoir-condition withdrawal","м³/сут","m³/d",0,null,true],injRes:["Закачка в пластовых условиях","Reservoir-condition injection","м³/сут","m³/d",0],target:["Целевая компенсация (заданная)","Specified replacement target","%","%",0],vrr:["Объёмная компенсация","Volumetric replacement ratio","%","%",0],injTarget:["Целевой объём закачки","Target injection volume","м³/сут","m³/d",0],injGap:["Целевая минус текущая закачка","Target minus current injection","м³/сут","m³/d",null],
+baseOil:["Базовый дебит нефти","Baseline oil rate","т/сут","t/d",0],stopHours:["Продолжительность простоя","Downtime duration","ч","h",0],margin:["Удельный чистый эффект до затрат мероприятия","Unit net contribution before intervention cost","₽/т","RUB/t",null],missed:["Условный недобор нефти","Estimated deferred oil","т","t",0],missedValue:["Условный недополученный эффект","Estimated contribution not realized","₽","RUB",null],
+afterOil:["Дебит нефти после мероприятия","Post-intervention oil rate","т/сут","t/d",0],invest:["Затраты на мероприятие","Intervention cost","₽","RUB",0],increment:["Изменение дебита нефти","Oil rate change","т/сут","t/d",null],extra:["Условный прирост за период","Estimated incremental oil over period","т","t",null],net:["Расчётный эффект за период","Estimated net contribution over period","₽","RUB",null],
+e0:["Энергия до (за сравниваемый период)","Energy before (comparison period)","кВт·ч","kWh",0],v0:["Объём жидкости до","Liquid volume before","м³","m³",0,null,true],e1:["Энергия после (за сравниваемый период)","Energy after (comparison period)","кВт·ч","kWh",0],v1:["Объём жидкости после","Liquid volume after","м³","m³",0,null,true],s0:["Удельная энергия до","Specific energy before","кВт·ч/м³","kWh/m³",0],s1:["Удельная энергия после","Specific energy after","кВт·ч/м³","kWh/m³",0],saveE:["Эквивалентная экономия при объёме «после»","Equivalent energy saving at after volume","кВт·ч","kWh",null],saveR:["Расчётная экономия на энергии","Estimated energy cost saving","₽","RUB",null]
+};
+// Steps are topologically ordered, each output has exactly one producer.
+const S=[
+["section","Сечение трубы","Pipe cross-section",["diam"],["area"],"A = π(D/1000)²/4",v=>[Math.PI*(v.diam/1000)**2/4]],
+["velocity","Скорость потока","Flow velocity",["qr","area"],["vel"],"v = Q/(86400 A)",v=>[v.qr/(86400*v.area)]],
+["linevol","Объём трубопровода","Pipeline volume",["area","len"],["pipeVol"],"V = A × L",v=>[v.area*v.len]],
+["friction","Потери на трение","Darcy friction losses",["lam","len","diam","rho","vel"],["dp","hf"],"Δp = λ L/D × ρv²/2; hf = Δp/(ρg)",v=>{const p=v.lam*v.len/(v.diam/1000)*v.rho*v.vel**2/2;return[p/1e6,p/(v.rho*9.80665)]}],
+["hydraulic","Гидравлическая мощность","Hydraulic power",["qr","rho","head"],["ph"],"P = ρg(Q/86400)H/1000",v=>[v.rho*9.80665*v.qr/86400*v.head/1000]],
+["electric","Электрическая мощность","Electrical power",["ph","eta"],["pe"],"Pe = P/(η/100)",v=>[v.ph/(v.eta/100)]],
+["daily","Суточная работа","Daily operation",["qr","pe","hours"],["vol","energy"],"V = Q × h/24; E = Pe × h",v=>[v.qr*v.hours/24,v.pe*v.hours]],
+["dailyRate","Среднесуточный дебит за календарные сутки","Calendar-day average liquid rate",["vol"],["q"],"Qday = Vday / 1 d",v=>[v.vol]],
+["split","Разделение жидкости","Liquid split",["q","wc"],["qo","qw"],"Qo = Q(1 − w/100); Qw = Q × w/100",v=>[v.q*(1-v.wc/100),v.q*v.wc/100]],
+["mass","Перевод в массу","Oil mass conversion",["qo","rhoO"],["mo"],"M = Qo × ρo / 1000",v=>[v.qo*v.rhoO/1000]],
+["period","Добыча за период","Period production",["mo","days"],["oilTotal"],"MΣ = M × t",v=>[v.mo*v.days]],
+["specific","Удельное энергопотребление","Specific energy",["energy","vol"],["spec"],"e = E/V",v=>[v.vol>0?v.energy/v.vol:NaN]],
+["energycost","Стоимость энергии","Energy cost",["energy","tariff"],["cost"],"C = E × T",v=>[v.energy*v.tariff]],
+["vrr","Объёмная компенсация","Volumetric replacement",["prodRes","injRes"],["vrr"],"VRR = 100 × Vinj/Vout",v=>[100*v.injRes/v.prodRes]],
+["target","Сопоставление с целью","Target comparison",["prodRes","injRes","target"],["injTarget","injGap"],"Vtarget = Vout × target/100; ΔV = Vtarget − Vinj",v=>{const a=v.prodRes*v.target/100;return[a,a-v.injRes]}],
+["downtime","Условный недобор","Deferred oil estimate",["baseOil","stopHours"],["missed"],"M = Qbase × h/24",v=>[v.baseOil*v.stopHours/24]],
+["downtimecost","Оценка недополученного эффекта","Estimated missed contribution",["missed","margin"],["missedValue"],"C = M × margin",v=>[v.missed*v.margin]],
+["gain","Изменение добычи","Production change",["baseOil","afterOil"],["increment"],"ΔQ = Qafter − Qbase",v=>[v.afterOil-v.baseOil]],
+["gainperiod","Прирост за период","Period increment",["increment","days"],["extra"],"ΔM = ΔQ × t",v=>[v.increment*v.days]],
+["gainnet","Условный эффект ГТМ","Estimated intervention contribution",["extra","margin","invest"],["net"],"C = ΔM × margin − cost",v=>[v.extra*v.margin-v.invest]],
+["effbefore","Удельная энергия до","Specific energy before",["e0","v0"],["s0"],"e0 = E0/V0",v=>[v.e0/v.v0]],
+["effafter","Удельная энергия после","Specific energy after",["e1","v1"],["s1"],"e1 = E1/V1",v=>[v.e1/v.v1]],
+["effsave","Нормированная экономия","Normalized saving",["s0","s1","v1"],["saveE"],"ΔE = (e0 − e1) × V1",v=>[(v.s0-v.s1)*v.v1]],
+["effcost","Экономия в рублях","Cost savings",["saveE","tariff"],["saveR"],"ΔC = ΔE × T",v=>[v.saveE*v.tariff]]
+];
+const T=[
+["production","Добыча","Production",["split","mass","period"],"Дебит и обводнённость относятся к одному потоку и условиям измерения; за период предполагается постоянный дебит.","Flow and water cut refer to the same stream and conditions; rate is assumed constant over the period."],
+["esp","УЭЦН · энергетика","ESP · energy",["hydraulic","electric","daily","dailyRate","split","mass","specific","energycost"],"Вводите подтверждённый полный напор и КПД всей системы. Стационарная однофазная модель мощности; разделение жидкости — по объёмной обводнённости в сопоставимых условиях. Не подбор УЭЦН и не рабочая характеристика.","Enter verified total head and overall efficiency. Steady single-phase power estimate; liquid split uses volumetric water cut at comparable conditions. Not ESP selection or a pump curve."],
+["pipe","Трубопровод","Pipeline",["section","velocity","linevol","friction"],"Однофазная несжимаемая жидкость, постоянное круглое сечение. λ — коэффициент Дарси, не Фаннинга. Только линейное трение, без местных сопротивлений и перепада высот.","Single-phase incompressible liquid, constant circular section. λ is Darcy, not Fanning. Straight-pipe friction only; excludes fittings and elevation."],
+["ppd","ППД · компенсация","Water injection · replacement",["vrr","target"],"Отбор всех соответствующих фаз и закачка приведены к одинаковым пластовым условиям и одному периоду. Цель вводит специалист; результат не определяет пластовое давление или допустимую закачку.","All applicable withdrawn phases and injection must be at the same reservoir conditions and period. User sets target; no reservoir pressure or injection limit is inferred."],
+["krs","КРС · простои","Workover · downtime",["downtime","downtimecost"],"Постоянный базовый дебит, полная остановка, без учёта компенсации после запуска. Условный недобор, не фактические потери.","Constant baseline, full shutdown, no post-restart recovery considered. Estimated deferred oil, not measured losses."],
+["gtm","ГТМ · эффект","Intervention · effect",["gain","gainperiod","gainnet"],"Сопоставимые режимы и базовый уровень; прирост принят постоянным. Чистый удельный эффект задаётся пользователем, без двойного учёта затрат. Не прогноз окупаемости.","Comparable operating conditions and baseline; constant increment assumed. User provides net contribution, avoiding double counting. Not a payback forecast."],
+["eff","Энергоэффективность","Energy efficiency",["effbefore","effafter","effsave","effcost"],"Сопоставимые границы учёта и режимы. Экономия нормирована на фактический объём после; отрицательное значение — рост удельных затрат.","Comparable metering boundaries and operating regimes. Savings normalized to measured after volume; negative values mean higher specific cost."],
+["custom","Своя цепочка","Custom chain",[],"Выберите этапы. Связи создаются только для одинаковых физических величин и единиц. Проверьте общность условий и периодов.","Choose steps. Links use identical quantities and units only. Verify common conditions and periods."]
+];
+function plan(ids){const steps=S.filter(s=>ids.includes(s[0])), produced=new Set(), input=new Set();for(const s of steps){for(const k of s[3])if(!produced.has(k))input.add(k);for(const k of s[4])produced.add(k);}return {steps,inputs:[...input]};}
+function parse(k,raw){if(raw===undefined||raw===null||String(raw).trim()==="")return null;let st=String(raw).trim().replace(",",".");if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(st))return null;let n=Number(st),f=F[k];if(!Number.isFinite(n)||Math.abs(n)>1e12||f[4]!=null&&(n<f[4]||f[6]&&n===f[4])||f[5]!=null&&n>f[5])return null;return n;}
+function run(ids,raw){let p=plan(ids),v=Object.create(null),rows=[];for(const k of p.inputs)v[k]=parse(k,raw[k]);for(const s of p.steps){let ok=s[3].every(k=>v[k]!=null),vals=ok?s[6](v):[];s[4].forEach((k,i)=>{v[k]=Number.isFinite(vals[i])?vals[i]:null;});rows.push({s,ok:s[4].every(k=>v[k]!=null),undefined:ok&&s[4].some(k=>v[k]==null)});}return {p,v,rows};}
+
+
+const $=id=>document.getElementById(id),en=()=>typeof appLang!=="undefined"&&appLang==="en",L=(r,e)=>en()?e:r;
+const name=k=>L(F[k][0],F[k][1]),unit=k=>L(F[k][2],F[k][3]),fmt=n=>n==null?"—":Number(n.toPrecision(8)).toLocaleString(en()?"en-US":"ru-RU",{maximumSignificantDigits:8});
+const el=(tag,txt,parent,cls)=>{let x=document.createElement(tag);if(txt!=null)x.textContent=txt;if(cls)x.className=cls;if(parent)parent.appendChild(x);return x;};
+let selected="production",raw=Object.create(null),custom=[],report="",opened=false;
+try{let a=JSON.parse(localStorage.getItem("ata_flow_custom_v1")||"[]");if(Array.isArray(a))custom=S.filter(s=>a.includes(s[0])).map(s=>s[0]);}catch(_){}
+function ids(){return selected==="custom"?custom:T.find(t=>t[0]===selected)[3];}
+function template(){return T.find(t=>t[0]===selected);}
+function brand(){ $("nav_ata_flow_label").innerHTML=en()?"ATA<br>FLOW":"ATA<br>ЦЕПОЧКИ";$("ata_flow_title").textContent=L("ATA ЦЕПОЧКИ","ATA FLOW");}
+function labels(){
+ brand();
+ const d={back:["← МЕНЮ","← MENU"],intro:["Связанные инженерные расчёты · один ввод, автоматическая передача результатов, единый отчёт.","Linked engineering calculations · enter once, pass outputs automatically, create one report."],template_label:["Расчётная цепочка","Calculation chain"],custom_label:["Выбрать этапы своей цепочки","Choose custom chain steps"],custom_note:["Выбор этапов сохраняется на этом устройстве. Исходные данные не сохраняются.","Step selection is saved on this device. Input values are not stored."],data_title:["Исходные данные","Input data"],clear:["Очистить исходные данные","Clear input data"],results_title:["Этапы и результаты","Steps and results"],share:["Отправить сводный отчёт","Share summary report"],help_title:["ⓘ Как работает ATA FLOW","ⓘ How ATA FLOW works"]};
+ for(const k in d)$("ata_flow_"+k).textContent=L(...d[k]);
+ let sel=$("ata_flow_template");sel.replaceChildren();for(const t of T){let o=el("option",L(t[1],t[2]),sel);o.value=t[0];}sel.value=selected;
+ let help=$("ata_flow_help");help.replaceChildren();
+ for(const s of [
+ ["Выберите готовую цепочку либо свою. Поля включают только необходимые независимые параметры. Результат предыдущего этапа поступает в последующий в тех же единицах, без округления.","Choose a template or custom chain. Only required independent inputs are displayed. Calculated outputs pass to later steps in the same units without rounding."],
+ ["Серые прочерки означают недостающие данные либо неопределённый результат (например, деление на нулевой объём). Пустые поля не заменяются нулём. Десятичные числа можно вводить с запятой или точкой.","Dashes indicate missing data or undefined results (e.g. division by zero volume). Empty inputs are never assumed zero. Decimal comma or dot is accepted."],
+ ["В своих цепочках связь формируется по физической величине, а не только по единице. Напор трения не равен полному напору насоса. Дебит календарных суток отличается от подачи во время работы.","Custom links match physical quantity, not merely unit. Friction head is not total pump head. Calendar-day rate differs from running flow rate."],
+ ["Введите фактические данные; модель не подбирает технологический режим и не выдаёт команды оборудованию. В каждой цепочке проверьте условия применимости. Затраты и тарифы вводятся вручную.","Enter actual data. The model neither selects operating conditions nor issues equipment commands. Review each chain’s assumptions. Enter costs and tariffs manually."],
+ ["Данные обрабатываются на устройстве; отчёт формируется для предпросмотра, отправка только по выбору пользователя.","Data is processed locally; report preview is generated, and sharing occurs only on user action."]])el("p",L(...s),help);
+}
+function build(){
+ const p=plan(ids()),keep=new Set(p.inputs);for(const k of Object.keys(raw))if(!keep.has(k))delete raw[k];
+ $("ata_flow_scope").textContent=L(template()[4],template()[5]);$("ata_flow_custom").hidden=selected!=="custom";
+ const choices=$("ata_flow_steps");choices.replaceChildren();
+ if(selected==="custom"){for(const s of S){let label=el("label",null,choices,"flow-check"),x=el("input",null,label);x.type="checkbox";x.checked=custom.includes(s[0]);el("span",L(s[1],s[2]),label);x.addEventListener("change",()=>{custom=x.checked?[...custom,s[0]]:custom.filter(k=>k!==s[0]);try{localStorage.setItem("ata_flow_custom_v1",JSON.stringify(custom));}catch(_){}build();});}}
+ const fields=$("ata_flow_fields");fields.replaceChildren();
+ if(!p.inputs.length)el("p",L("Выберите хотя бы один этап.","Select at least one step."),fields,"flow-caption");
+ for(const k of p.inputs){
+ let label=el("label",null,fields),f=F[k];el("span",name(k)+" ("+unit(k)+")",label);if(f[5]!=null)el("small",(f[6]?"> ":"≥ ")+f[4]+" · ≤ "+f[5],label,"flow-caption");let x=el("input",null,label);x.id="ata_flow_input_"+k;x.type="text";x.inputMode="decimal";x.autocomplete="off";x.value=raw[k]??"";x.placeholder="—";x.setAttribute("aria-label",name(k)+" ("+unit(k)+")");x.addEventListener("input",()=>{raw[k]=x.value;render();});
+ }
+ render();
+}
+function scopes(){return selected==="custom"?T.filter(t=>t[0]!=="custom"&&t[3].some(k=>ids().includes(k))).map(t=>L(t[4],t[5])):[L(template()[4],template()[5])];}
+function render(){
+ let r=run(ids(),raw),result=$("ata_flow_results"),sum=$("ata_flow_summary");result.replaceChildren();sum.replaceChildren();report="";
+ const complete=r.rows.filter(x=>x.ok).length,provided=r.p.inputs.filter(k=>r.v[k]!=null).length;
+ for(const [a,b] of [[provided+"/"+r.p.inputs.length,L("введено","inputs valid")],[complete+"/"+r.rows.length,L("этапов рассчитано","steps complete")]]){let box=el("div",null,sum);el("strong",a,box);el("small",b,box);}
+ let all=true,lines=[L("ATA ЦЕПОЧКИ — СВОДНЫЙ ОТЧЁТ","ATA FLOW — SUMMARY REPORT"),L(template()[1],template()[2]),L("Исходные данные","Input data")];
+ for(const k of r.p.inputs){let x=$("ata_flow_input_"+k),bad=String(raw[k]??"").trim()!==""&&r.v[k]==null;if(x){x.setAttribute("aria-invalid",bad?"true":"false");x.style.borderColor=bad?"#ff9f0a":"";x.title=bad?L("Некорректное значение или диапазон","Invalid value or range"):"";}if(r.v[k]==null)all=false;lines.push(name(k)+": "+fmt(r.v[k])+" "+unit(k));}
+ if(r.p.inputs.some(k=>String(raw[k]??"").trim()!==""&&r.v[k]==null))el("p",L("Проверьте выделенные поля: недопустимое число или диапазон.","Check highlighted fields: invalid number or range."),result,"flow-warn");
+ lines.push(L("Этапы","Steps"));
+ r.rows.forEach((row,i)=>{
+  const s=row.s;if(i&&s[3].some(k=>!r.p.inputs.includes(k)))el("div","↓",result,"flow-arrow");const card=el("div",null,result,"flow-step");
+  el("h4",(i+1)+". "+L(s[1],s[2]),card);
+  let sources=s[3].filter(k=>!r.p.inputs.includes(k));
+  if(sources.length)el("p",L("Автоматически из предыдущих этапов: ","Automatically from earlier steps: ")+sources.map(k=>name(k)).join(", "),card,"flow-caption");
+  el("p",s[5],card,"flow-caption");
+  lines.push((i+1)+". "+L(s[1],s[2])+" | "+s[5]);
+  for(const k of s[4]){let out=el("div",null,card,"flow-out");el("span",name(k),out);el("strong",fmt(r.v[k])+(r.v[k]==null?"":" "+unit(k)),out);lines.push(name(k)+": "+fmt(r.v[k])+" "+unit(k));}
+  if(!row.ok){let msg=row.undefined?L("Не определено при этих исходных данных.","Undefined for these inputs."):L("Ожидает исходные данные или результат предыдущего этапа.","Waiting for inputs or upstream result.");el("p",msg,card,"flow-caption");lines.push(msg);}
+ });
+ if(selected==="custom"&&r.rows.length){let d=el("details",null,result);el("summary",L("Условия применения выбранных этапов","Selected step assumptions"),d);for(const t of scopes())el("p",t,d,"flow-caption");}
+ lines.push(L("Условия и ограничения","Assumptions and limitations"),...scopes(),L("Расчётная оценка. Не заменяет проектные, паспортные и утверждённые технологические данные.","Calculation estimate. Does not replace design, nameplate or approved operating data."));
+ $("ata_flow_share").disabled=!(all&&complete>0);if(! $("ata_flow_share").disabled)report=lines.join("\n");
+}
+window.ataOpenFlow=function(){opened=true;nav("v_ata_flow");labels();build();};
+$("ata_flow_template").addEventListener("change",e=>{selected=e.target.value;raw=Object.create(null);labels();build();});
+$("ata_flow_clear").addEventListener("click",()=>{raw=Object.create(null);build();});
+$("ata_flow_share").addEventListener("click",()=>{if(report&&!$("ata_flow_share").disabled&&window.ataShareData)window.ataShareData({title:L("ATA ЦЕПОЧКИ","ATA FLOW"),text:report});});
+$("lang_toggle_btn")?.addEventListener("click",()=>setTimeout(()=>{brand();if(opened&&$("v_ata_flow").classList.contains("active")){labels();build();}},0));brand();
+if(window.MANUAL)for(const k of ["ru","en"]){let e=k==="en";window.MANUAL[k].push({icon:"🔗",title:e?"ATA FLOW":"ATA ЦЕПОЧКИ",body:e?["Choose one of seven templates: production, ESP energy, pipeline, water injection, workover downtime, intervention effect or energy efficiency.","Enter the independent inputs once. Unrounded results transfer automatically to subsequent steps; blanks never mean zero.","Custom chain lets you select compatible built-in steps; selection is saved locally, inputs are not. Check assumptions of every selected step.","Enter verified limits, rates, efficiencies and tariffs as applicable; outputs are estimates, not operating instructions. Share the summary report via preview."]:["Выберите одну из семи цепочек: добыча, УЭЦН, трубопровод, ППД, КРС, ГТМ, энергоэффективность.","Независимые исходные данные вводятся один раз; результаты передаются дальше без округления; пустые поля не означают ноль.","В своей цепочке выбираются совместимые готовые этапы. Выбор сохраняется локально, исходные данные — нет. Проверьте условия применения каждого этапа.","Используйте подтверждённые исходные данные, КПД и тарифы. Результаты — расчётные оценки, а не управляющие команды. Отчёт можно отправить через предпросмотр."]});}
+
+})();
 </script>
