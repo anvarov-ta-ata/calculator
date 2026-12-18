@@ -733,8 +733,77 @@ function ataSafeFilename(value){
             <span class="nav-label">АЛИСА<br>AI</span>
         </div>
         <div class="nav-primary nav-btn" id="nav_ata_simulator_btn" onclick="ataOpenSimulator()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSimulator()}"><span class="nav-label" id="nav_ata_simulator_label">ATA<br>СИМУЛЯТОР</span></div>
+        <div class="nav-primary nav-btn" id="nav_ata_insight_btn" onclick="ataOpenInsight()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenInsight()}"><span id="nav_ata_insight_label" class="nav-label">ATA<br>ДИАГНОСТИКА</span></div>
     </div>
 </div><!-- end dash -->
+
+<style id="ata-insight-style">
+#v_ata_insight{--ins-blue:#4a90d9;--ins-muted:#a1a1aa;color:var(--text,#eee)}
+body.light-theme #v_ata_insight{--ins-muted:#636366;--ins-blue:#1765ad}
+#v_ata_insight [hidden]{display:none!important}
+#v_ata_insight .ins-title{font:800 1.15rem var(--font-head,system-ui);letter-spacing:1.6px}
+#v_ata_insight .ins-card{background:var(--panel2,#1c1c1e);border:1px solid rgba(128,128,128,.25);border-radius:14px;padding:14px;margin:10px 0}
+#v_ata_insight .ins-caption{font:.77rem/1.5 system-ui,sans-serif;color:var(--ins-muted);margin:7px 0;overflow-wrap:anywhere}
+#v_ata_insight .ins-head{font:700 .78rem/1.5 system-ui,sans-serif;margin:8px 0;color:var(--text,#eee)}
+#v_ata_insight input,#v_ata_insight select{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid #676773;border-radius:8px;background:var(--bg,#111);color:var(--text,#eee);font:.85rem system-ui,sans-serif;min-height:40px}
+#v_ata_insight label{display:flex;flex-direction:column;gap:4px;min-width:0;font:.72rem/1.4 system-ui,sans-serif}
+#v_ata_insight .ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;align-items:stretch}
+#v_ata_insight .ins-grid>label{align-self:stretch}
+#v_ata_insight .ins-grid>label>input{margin-top:auto;flex:0 0 auto}
+#v_ata_insight .ins-scroll{overflow:auto}
+#v_ata_insight table{width:100%;border-collapse:collapse;font:.76rem/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#v_ata_insight td,#v_ata_insight th{padding:9px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.23);white-space:nowrap;color:inherit;vertical-align:middle}
+#v_ata_insight th:first-child{text-align:left;white-space:normal;min-width:115px}
+#v_ata_insight #ata_ins_manual_body td{min-width:90px}
+#v_ata_insight #ata_ins_rows td:last-child{white-space:normal;min-width:108px;text-align:left}
+#v_ata_insight .ins-warn{color:#ff9f0a!important;font-weight:600}
+#v_ata_insight .ins-inrange{color:var(--ins-blue)!important}
+#v_ata_insight .ins-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+#v_ata_insight .ins-summary>div{background:var(--bg,#111);padding:10px 6px;border:1px solid rgba(128,128,128,.25);border-radius:9px;text-align:center;min-width:0}
+#v_ata_insight .ins-summary strong{display:block;color:var(--ins-blue);font:800 1.3rem system-ui,sans-serif}
+#v_ata_insight .ins-summary small{display:block;color:var(--ins-muted);font:.67rem/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+#v_ata_insight canvas{display:block;width:100%;height:210px;color:var(--text,#eee)}
+#v_ata_insight details{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:10px;margin:10px 0}
+#v_ata_insight summary{cursor:pointer;color:var(--ins-blue);font:700 .8rem/1.5 system-ui,sans-serif}
+#v_ata_insight details h4{font:700 .75rem system-ui,sans-serif;color:var(--ins-blue);margin:12px 0 3px}
+#v_ata_insight details p,#v_ata_insight #ata_ins_checks p{font:.77rem/1.55 system-ui,sans-serif;margin:7px 0;overflow-wrap:anywhere}
+#v_ata_insight .ins-action{width:100%;margin-top:8px}
+</style>
+<div id="v_ata_insight" class="view">
+<button id="ata_ins_back" class="back-btn" onclick='nav("dash")'>← МЕНЮ</button>
+<div id="ata_ins_title" class="ins-title">ATA ДИАГНОСТИКА</div>
+<p class="ins-caption" id="ata_ins_intro"></p>
+<div class="ins-card">
+<label id="ata_ins_source_label" for="ata_ins_source" class="ins-head">Источник данных</label><select id="ata_ins_source"></select>
+<div id="ata_ins_journal">
+<label id="ata_ins_well_label" for="ata_ins_well" class="ins-head">Скважина</label><select id="ata_ins_well"></select>
+<button type="button" class="btn btn-outline ins-action" id="ata_ins_refresh">Обновить журнал</button>
+</div>
+<div id="ata_ins_manual" hidden>
+<p id="ata_ins_manual_note" class="ins-caption"></p>
+<div class="ins-scroll"><table><thead><tr><th id="ata_ins_thm1">Показатель</th><th id="ata_ins_thm2">Предыдущий</th><th id="ata_ins_thm3">Текущий</th></tr></thead><tbody id="ata_ins_manual_body"></tbody></table></div>
+</div>
+<p id="ata_ins_data_note" class="ins-caption"></p>
+<details><summary id="ata_ins_help_title">ⓘ Как читать диагностику</summary><div id="ata_ins_help_body"></div></details>
+</div>
+<div class="ins-card">
+<div id="ata_ins_limit_head" class="ins-head">Паспортные / технологические границы</div>
+<p id="ata_ins_limit_note" class="ins-caption"></p>
+<label id="ata_ins_metric_label" for="ata_ins_metric" class="ins-head">Показатель</label><select id="ata_ins_metric"></select>
+<div class="ins-grid" style="margin-top:9px"><label><span id="ata_ins_lo_label">Нижняя граница</span><input id="ata_ins_lo" type="number" step="any" inputmode="decimal"></label><label><span id="ata_ins_hi_label">Верхняя граница</span><input id="ata_ins_hi" type="number" step="any" inputmode="decimal"></label></div>
+<p id="ata_ins_limit_error" role="status" class="ins-caption ins-warn"></p>
+</div>
+<div class="ins-card">
+<div id="ata_ins_summary_head" class="ins-head">Сводка диагностики</div><div id="ata_ins_summary" class="ins-summary"></div>
+<div id="ata_ins_analysis_head" class="ins-head">Сравнение замеров</div>
+<div class="ins-scroll"><table><thead><tr><th id="ata_ins_th1">Показатель</th><th id="ata_ins_th2">Предыдущий</th><th id="ata_ins_th3">Текущий</th><th id="ata_ins_th4">Изменение</th><th id="ata_ins_th5">Тренд</th><th id="ata_ins_th6">Проверка</th></tr></thead><tbody id="ata_ins_rows"></tbody></table></div>
+<div id="ata_ins_chart_head" class="ins-head">История выбранного параметра</div><canvas id="ata_ins_canvas" role="img" aria-describedby="ata_ins_chart_caption"></canvas><p class="ins-caption" id="ata_ins_chart_caption"></p>
+<div id="ata_ins_checks_head" class="ins-head">Что проверить</div><div id="ata_ins_checks"></div>
+<details><summary id="ata_ins_energy_head">Энергоэффективность</summary><p id="ata_ins_energy_note" class="ins-caption"></p><div id="ata_ins_energy_inputs" class="ins-grid"></div><p id="ata_ins_energy_result" class="ins-caption"></p></details>
+<button type="button" id="ata_ins_share" class="btn btn-blue ins-action" disabled>Отправить диагностический отчёт</button>
+</div>
+</div>
+
 
 <style id="ata-simulator-style">
 #v_ata_simulator{--sim-muted:#a1a1aa;--sim-blue:#4a90d9}
@@ -14560,6 +14629,102 @@ window.addEventListener("resize",()=>{if(opened&&$("v_ata_simulator").classList.
 $("lang_toggle_btn")?.addEventListener("click",()=>{setTimeout(updateBrand,0);if(opened&&$("v_ata_simulator").classList.contains("active")){setTimeout(()=>{const b={...base},a=axis,v=value,m=metric,id=p.id;refreshLabels();opts($("ata_sim_preset"),P.map(x=>[x.id,local(x)]));selectPreset(id);for(const k of Object.keys(b))$("ata_sim_input_"+k).value=Number.isFinite(b[k])?b[k]:"";base=b;axis=a;$("ata_sim_axis").value=a;value=v;metric=m;$("ata_sim_metric").value=m;syncSlider(false);update()},0)}});
 if(window.MANUAL){for(const lang of ["ru","en"]){const eng=lang==="en",arr=window.MANUAL[lang];arr.push({icon:"📘",title:eng?"ATA SIMULATOR — SCENARIO GUIDE":"ATA СИМУЛЯТОР — ПОЯСНЕНИЯ К СЦЕНАРИЯМ",body:P.map((p,i)=>{const a=INFO[i][lang];return "<b>"+p[lang]+"</b><br>"+a[0]+"<br>"+a[1]+"<br>"+a[3]+"<br>"+a[4]+"<br>"+p.note[eng?1:0]})});}}
 if(window.MANUAL){for(const lang of ["ru","en"]){const en=lang==="en";window.MANUAL[lang].push({icon:"📈",title:en?"ATA SIMULATOR":"ATA СИМУЛЯТОР",body:en?["Open ATA SIMULATOR from the main menu. Choose one of nine scenarios and replace example inputs with your own.","Select a parameter, change the slider or enter a value. Compare baseline and scenario outputs; select a metric for the graph.","The simulator uses existing calculator functions. Slider limits are not equipment limits. Share an illustrative report via the Share comparison button."]:["Откройте ATA СИМУЛЯТОР из главного меню. Выберите один из девяти сценариев и замените условные значения своими данными.","Выберите параметр, измените ползунок или введите число. Сравните базовый и новый режимы; выберите показатель для графика.","Симулятор использует существующие расчётные функции. Границы ползунков не являются допустимыми пределами оборудования. Отчёт можно отправить кнопкой «Отправить сравнение»."]});}}
+})();
+
+</script>
+
+<script id="ata-insight-2026">
+
+(function(){
+"use strict";
+
+const F=[["qm3","Дебит жидкости","Liquid rate","м³/сут","m³/d","ratio",0,null],["nd","Динамический уровень","Dynamic fluid level","м","m","ratio",0,null],["f","Частота ЧРП","VFD frequency","Гц","Hz","ratio",0,null],["i","Ток","Current","А","A","ratio",0,null],["z","Загрузка","Motor load","%","%","pp",0,null],["h2o","Обводнённость (визуальная)","Water cut (visual)","%","%","pp",0,100],["rz","Давление затрубное","Annular pressure","атм","atm","ratio",0,null],["rb","Давление буферное","Buffer pressure","атм","atm","ratio",0,null],["rl","Давление линейное","Line pressure","атм","atm","ratio",0,null],["ppr","Давление приёма","Intake pressure","атм","atm","ratio",0,null],["tdv","Температура двигателя","Motor temperature","°C","°C","interval",-273.15,null],["tgr","Температура греющего кабеля","Heating cable temperature","°C","°C","interval",-273.15,null]];
+const number=v=>{if(typeof v!=="number"&&typeof v!=="string")return null;const t=String(v).trim().replace(",",".");if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(t))return null;const n=Number(t);return Number.isFinite(n)&&Math.abs(n)<=1e12?n:null;};
+function reading(x,f){const n=number(x);return n===null||f[6]!==null&&n<f[6]||f[7]!==null&&n>f[7]?null:n;}
+function moment(x){
+ let d=String(x.date||"").trim(),t=String(x.time||"").trim(),a=d.match(/^(\d{2})\.(\d{2})\.(\d{4})$/),b=d.match(/^(\d{4})-(\d{2})-(\d{2})$/),h=t.match(/^(\d{2}):(\d{2})(?::(\d{2}))?$/);
+ if(!h||(!a&&!b))return null;
+ let y=+(a?a[3]:b[1]),m=+ (a?a[2]:b[2]),day=+(a?a[1]:b[3]),hh=+h[1],mm=+h[2],ss=+(h[3]||0);
+ if(y<1900||y>2200||m<1||m>12||day<1||hh>23||mm>59||ss>59)return null;
+ let ms=Date.UTC(y,m-1,day,hh,mm,ss),dt=new Date(ms);
+ return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===day?ms:null;
+}
+const tidy=v=>String(v??"").trim();
+function groups(journal){let map=new Map(),skip=0;for(const x of Array.isArray(journal)?journal:[]){if(!x||typeof x!=="object"||!tidy(x.kp)||!tidy(x.skv)){skip++;continue;}const parts=[tidy(x.field||x.mest),tidy(x.kp),tidy(x.skv)],key=JSON.stringify(parts);if(!map.has(key))map.set(key,{parts,rows:[]});map.get(key).rows.push(x);}return{map,skip};}
+function ordered(rows){let m=new Map(),bad=0,dupes=0;for(const r of rows){let t=moment(r);if(t===null){bad++;continue;}if(!m.has(t))m.set(t,[]);m.get(t).push(r);}let list=[];for(const [t,a] of m){if(a.length!==1){dupes+=a.length;continue;}list.push({t,r:a[0]});}list.sort((a,b)=>a.t-b.t);return{list,bad,dupes};}
+function med(a){let b=a.slice().sort((x,y)=>x-y),i=Math.floor(b.length/2);return b.length%2?b[i]:(b[i-1]/2+b[i]/2);}
+function analyse(f,prev,cur,series,lim){
+ const a=reading(prev?.[f[0]],f),b=reading(cur?.[f[0]],f),d=a!==null&&b!==null?b-a:null,pct=d!==null&&a>0&&f[5]==="ratio"?100*d/a:null;
+ const points=series.map(x=>({t:x.t,v:reading(x.r[f[0]],f)})).filter(x=>x.v!==null);
+ let slope=null,flag=null,mad=null;
+ if(points.length>=3){const t0=points[0].t,tt=points.map(x=>(x.t-t0)/86400000),mt=tt.reduce((a,b)=>a+b,0)/tt.length,mv=points.reduce((a,b)=>a+b.v,0)/tt.length,ss=tt.reduce((a,x)=>a+(x-mt)**2,0),cov=tt.reduce((a,x,i)=>a+(x-mt)*(points[i].v-mv),0);let q=cov/ss;if(Number.isFinite(q))slope=q;}
+ // Latest value compared with preceding samples only; no mixing of wells.
+ const history=points.filter(x=>series.length&&x.t<series[series.length-1].t).map(x=>x.v);
+ if(b!==null&&history.length>=5){let m=med(history);mad=med(history.map(x=>Math.abs(x-m)));if(mad>0){let z=.6745*(b-m)/mad;if(Number.isFinite(z))flag=Math.abs(z)>3.5;}}
+ let bound=null;if(b!==null&&lim&&((lim.lo!==null)||(lim.hi!==null)))bound=lim.lo!==null&&b<lim.lo?"low":lim.hi!==null&&b>lim.hi?"high":"within";
+ return{a,b,d,pct,slope,flag,mad,bound,points,n:points.length};
+}
+
+const $=id=>document.getElementById(id),en=()=>typeof appLang!=="undefined"&&appLang==="en",L=(r,e)=>en()?e:r;
+const nm=f=>L(f[1],f[2]),unit=f=>L(f[3],f[4]);
+const fmt=n=>n===null||!Number.isFinite(n)?"—":Number(n.toPrecision(6)).toLocaleString(en()?"en-US":"ru-RU",{maximumFractionDigits:8});
+const signed=n=>n===null?"—":(n>0?"+":"")+fmt(n);
+let mode="journal",all=null,selected="",limits={},manual={a:{},b:{}},energy={},last=null,opened=false,metric=F[0][0];
+function el(tag,txt,parent){let x=document.createElement(tag);if(txt!==null&&txt!==undefined)x.textContent=txt;if(parent)parent.appendChild(x);return x;}
+function options(node,items){node.replaceChildren();for(const [v,t] of items){let o=el("option",t,node);o.value=v;}}
+function brand(){let l=$("nav_ata_insight_label");if(l)l.innerHTML=en()?"ATA<br>INSIGHT":"ATA<br>ДИАГНОСТИКА";$("ata_ins_title").textContent=L("ATA ДИАГНОСТИКА","ATA INSIGHT");}
+function labels(){brand();let d={ata_ins_thm1:["Показатель","Metric"],ata_ins_thm2:["Предыдущий","Previous"],ata_ins_thm3:["Текущий","Current"],ata_ins_th1:["Показатель","Metric"],ata_ins_th2:["Предыдущий","Previous"],ata_ins_th3:["Текущий","Current"],ata_ins_th4:["Изменение","Change"],ata_ins_th5:["Тренд","Trend"],ata_ins_th6:["Проверка","Check"],ata_ins_back:["← МЕНЮ","← MENU"],ata_ins_intro:["Сравнение замеров и анализ отклонений по одной скважине. Без нейросети и автоматической передачи данных.","Compare readings and deviations for one well. No AI or automatic data transmission."],ata_ins_source_label:["Источник данных","Data source"],ata_ins_well_label:["Скважина","Well"],ata_ins_refresh:["Обновить журнал","Refresh journal"],ata_ins_manual_note:["Введите два сопоставимых замера вручную. Поля можно оставить пустыми.","Enter two comparable readings manually. Fields may be left blank."],ata_ins_limit_head:["Паспортные / технологические границы","Nameplate / process limits"],ata_ins_limit_note:["Укажите только подтверждённые границы для выбранного показателя. Пустое поле — граница не задана. Настройки действуют только для текущей скважины и сеанса.","Enter only verified limits for the selected metric. Blank means not set. Limits apply only to this well and session."],ata_ins_metric_label:["Показатель","Metric"],ata_ins_lo_label:["Нижняя граница","Lower limit"],ata_ins_hi_label:["Верхняя граница","Upper limit"],ata_ins_summary_head:["Сводка диагностики","Diagnostic summary"],ata_ins_analysis_head:["Сравнение замеров","Reading comparison"],ata_ins_chart_head:["История выбранного параметра","Selected metric history"],ata_ins_checks_head:["Что проверить","What to check"],ata_ins_energy_head:["Энергоэффективность (дополнительные данные)","Energy efficiency (additional inputs)"],ata_ins_energy_note:["Только фактическая энергия и объём жидкости за одинаковые по учёту периоды. По току энергозатраты не определяются.","Use measured energy and liquid volume for comparable metering periods. Current alone does not determine energy use."],ata_ins_share:["Отправить диагностический отчёт","Share diagnostic report"],ata_ins_help_title:["ⓘ Как читать диагностику","ⓘ How to read diagnostics"]};Object.entries(d).forEach(([k,v])=>$(k).textContent=L(...v));options($("ata_ins_source"),[["journal",L("Журнал замеров","Measurement journal")],["manual",L("Ручное сравнение","Manual comparison")]]);$("ata_ins_source").value=mode;options($("ata_ins_metric"),F.map(f=>[f[0],nm(f)+" ("+unit(f)+")"]));$("ata_ins_metric").value=metric;
+ const h=$("ata_ins_help_body");h.replaceChildren();
+ const sections=en()?[["Comparison","Latest two unique dated journal readings for the same field/pad/well are compared. Missing or invalid values are never replaced by zero."],["Relative change","Δ = current − previous. Relative % is calculated only for ratio quantities with previous >0. Percent readings use percentage points; temperature uses °C."],["Trend","Ordinary least-squares slope against actual elapsed days, at least 3 valid dated points. Descriptive only, not a forecast."],["Anomaly","At least five earlier valid readings: M = 0.6745·(latest−median)/MAD; |M| > 3.5 is a potential outlier. MAD=0 is undefined. Check comparable operating regimes and raw records."],["Limits","Only user-entered bounds are checked, inclusive. Inside bounds does not establish equipment fitness. No automatic operating limits or root-cause diagnosis."]]:[["Сравнение","Сравниваются два последних замера с уникальными достоверными датами и временем по одному месторождению, КП и скважине. Пропуски не заменяются нулём."],["Отклонение","Δ = факт − предыдущий замер. Относительное изменение (%) применяется только к величинам шкалы отношений при предыдущем значении >0. Для процентных показателей — процентные пункты, для температуры — °C."],["Тренд","Наклон линейной регрессии по фактическому времени в сутках, минимум 3 корректные точки. Описательная оценка, не прогноз."],["Аномальные значения","По минимум пяти предыдущим измерениям: M = 0,6745·(последнее−медиана)/MAD. При |M| > 3,5 — потенциальный выброс; при MAD=0 метод не определён. Учитывайте сопоставимость режима и первичные записи."],["Границы","Проверяются только введённые пользователем пределы включительно. Нахождение внутри не подтверждает исправность оборудования. Автоматические уставки и установление причины не выполняются."]];
+ for(const [a,b] of sections){el("h4",a,h);el("p",b,h);}
+}
+function readLocal(){try{const j=typeof getJournal==="function"?getJournal():[];return groups(j);}catch(_){return groups([])}}
+function wellOptions(){all=readLocal();const list=[["",L("Выберите скважину","Select well")]];for(const [key,g] of all.map){const [field,kp,skv]=g.parts;list.push([key,(field||L("Месторождение не указано","Field unspecified"))+" · "+L("КП ","PAD ")+kp+" · "+L("СКВ ","WELL ")+skv+" ("+g.rows.length+")"]);}
+ options($("ata_ins_well"),list);if(!all.map.has(selected))selected="";$("ata_ins_well").value=selected;
+}
+function buildManual(){const t=$("ata_ins_manual_body");t.replaceChildren();for(const f of F){let tr=el("tr",null,t);el("th",nm(f)+" ("+unit(f)+")",tr);for(const k of ["a","b"]){let td=el("td",null,tr),input=el("input",null,td);input.type="number";input.step="any";input.inputMode="decimal";input.setAttribute("aria-label",nm(f)+" · "+(k==="a"?L("предыдущий","previous"):L("текущий","current")));input.value=manual[k][f[0]]??"";input.addEventListener("input",()=>{manual[k][f[0]]=input.value;render();});}}}
+function buildEnergy(){const root=$("ata_ins_energy_inputs");root.replaceChildren();for(const [key,ru,eng] of [["e0","Энергия до (кВт·ч)","Initial energy (kWh)"],["v0","Объём до (м³)","Initial liquid volume (m³)"],["e1","Энергия после (кВт·ч)","Final energy (kWh)"],["v1","Объём после (м³)","Final liquid volume (m³)"]]){let label=el("label",L(ru,eng),root),i=el("input",null,label);i.type="number";i.step="any";i.inputMode="decimal";i.value=energy[key]??"";i.addEventListener("input",()=>{energy[key]=i.value;render();});}}
+function activeLimit(){return limits[metric]||{lo:null,hi:null};}
+function showLimit(){let x=activeLimit();$("ata_ins_lo").value=x.lo??"";$("ata_ins_hi").value=x.hi??"";$("ata_ins_limit_error").textContent="";}
+function readLimit(){let lo=$("ata_ins_lo").value,hi=$("ata_ins_hi").value,a=number(lo),b=number(hi);if((lo.trim()&&!Number.isFinite(a))||(hi.trim()&&!Number.isFinite(b))||(a!==null&&b!==null&&a>b)||$("ata_ins_lo").validity.badInput||$("ata_ins_hi").validity.badInput){delete limits[metric];$("ata_ins_limit_error").textContent=L("Проверьте границы: нижняя не должна превышать верхнюю.","Check limits: lower must not exceed upper.");render();$("ata_ins_share").disabled=true;last=null;return;}limits[metric]={lo:a,hi:b};$("ata_ins_limit_error").textContent="";render();}
+function modeView(){ $("ata_ins_journal").hidden=mode!=="journal";$("ata_ins_manual").hidden=mode!=="manual";showLimit();render(); }
+function status(r){let a=[];if(r.bound==="low")a.push(L("Ниже границы","Below limit"));if(r.bound==="high")a.push(L("Выше границы","Above limit"));if(r.bound==="within")a.push(L("В заданных границах","Within entered limits"));if(r.flag===true)a.push(L("Потенциальный выброс","Potential outlier"));if(r.flag===false)a.push(L("Не отмечен MAD","Not flagged by MAD"));if(r.flag===null&&r.mad===0)a.push(L("MAD=0: не определён","MAD=0: undefined"));return a.length?a.join(" · "):L("Не оценён","Not assessed");}
+function chart(points,f){let canvas=$("ata_ins_canvas"),ctx=canvas.getContext("2d");if(!ctx)return;let w=Math.max(280,canvas.clientWidth||300),h=210,dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);ctx.fillStyle=getComputedStyle(canvas).color;ctx.font="11px system-ui";let list=points.filter(x=>Number.isFinite(x.v));if(list.length<2){ctx.fillText(L("Недостаточно данных для графика","Insufficient readings for chart"),12,25);return;}
+ let x0=list[0].t,x1=list[list.length-1].t,y0=Math.min(...list.map(x=>x.v)),y1=Math.max(...list.map(x=>x.v));let pad=Math.max((y1-y0)*.08,Math.abs(y0)*.00001,.001);y0-=pad;y1+=pad;let l=66,r=w-12,t=15,b=h-30,X=x=>l+(x-x0)/(x1-x0||1)*(r-l),Y=y=>b-(y-y0)/(y1-y0)*(b-t);ctx.strokeStyle="rgba(128,128,128,.35)";
+ for(let i=0;i<5;i++){let y=y0+(y1-y0)*i/4,pos=Y(y);ctx.beginPath();ctx.moveTo(l,pos);ctx.lineTo(r,pos);ctx.stroke();ctx.fillText(fmt(y),3,pos+3);}ctx.fillText(unit(f),3,10);ctx.fillText(mode==="journal"?L("Ранее","Earlier"):L("До","Before"),l,h-10);ctx.textAlign="right";ctx.fillText(mode==="journal"?L("Позже","Later"):L("После","After"),r,h-10);ctx.textAlign="left";ctx.lineWidth=2;ctx.strokeStyle="#4a90d9";ctx.beginPath();list.forEach((v,i)=>{i?ctx.lineTo(X(v.t),Y(v.v)):ctx.moveTo(X(v.t),Y(v.v));});ctx.stroke();ctx.fillStyle="#ff9f0a";for(const v of list){ctx.beginPath();ctx.arc(X(v.t),Y(v.v),list.length>50?1.5:3,0,Math.PI*2);ctx.fill();}}
+function render(){
+ if(!opened)return;let a=null,b=null,series=[],bad=0,dupes=0,when="",identity="",g=null;
+ if(mode==="journal"){g=all?.map.get(selected);if(g){const o=ordered(g.rows);series=o.list;bad=o.bad;dupes=o.dupes;a=series.at(-2)?.r||null;b=series.at(-1)?.r||null;identity=g.parts.join(" · ");when=[a,b].filter(Boolean).map(r=>r.date+" "+r.time).join(" → ");}}
+ else{a=manual.a;b=manual.b;identity=L("Ручной ввод (одна скважина)","Manual entry (one well)");when=L("Предыдущий → текущий","Previous → current");}
+ $("ata_ins_data_note").textContent=mode==="journal"?(g?when+" · "+series.length+" "+L("замеров с уникальным временем","unique timed readings")+(bad||dupes?" · "+L("Исключено: неверная дата/время ","Excluded: invalid date/time ")+bad+", "+L("совпадение времени ","duplicate timestamps ")+dupes:"")+(!g.parts[0]?" · "+L("Месторождение не указано — проверьте принадлежность замеров.","Field unspecified — verify readings are for the same well."):""):L("Выберите скважину из журнала. Если журнал пуст, используйте ручное сравнение.","Select a well from the journal or use manual comparison.")):when;
+ const rows=F.map(f=>({f,...analyse(f,a,b,series,limits[f[0]])})),paired=rows.filter(x=>x.d!==null).length,flagged=rows.filter(x=>x.flag===true).length,out=rows.filter(x=>x.bound==="low"||x.bound==="high").length;
+ const boundCount=rows.filter(x=>x.bound!==null).length,madCount=rows.filter(x=>x.flag!==null).length;
+ const summary=$("ata_ins_summary");summary.replaceChildren();for(const [v,t] of [[paired+"/"+F.length,L("сопоставлено","compared")],[boundCount?out+"/"+boundCount:"—",L("за границами","outside limits")],[madCount?flagged+"/"+madCount:"—",L("выбросы MAD","MAD flags")]]){let div=el("div",null,summary);el("strong",String(v),div);el("small",t,div);}
+ const table=$("ata_ins_rows");table.replaceChildren();const report=[];
+ for(const x of rows){let f=x.f,tr=el("tr",null,table);el("th",nm(f)+" ("+unit(f)+")",tr);el("td",fmt(x.a),tr);el("td",fmt(x.b),tr);let diff=signed(x.d)+(x.d!==null?(f[5]==="pp"?" "+L("п.п.","pp"):" "+unit(f)):"")+(x.pct!==null?" · "+signed(x.pct)+"%":"");el("td",diff,tr);el("td",x.slope===null?"—":signed(x.slope)+" "+unit(f)+"/"+L("сут","d"),tr);let st=el("td",status(x),tr);if(x.flag===true||x.bound==="low"||x.bound==="high")st.className="ins-warn";else if(x.bound==="within")st.className="ins-inrange";if(x.a!==null||x.b!==null){let limit=limits[f[0]],lim=limit&&(limit.lo!==null||limit.hi!==null)?" ["+fmt(limit.lo)+"; "+fmt(limit.hi)+"]":"";report.push(nm(f)+" ("+unit(f)+"): "+fmt(x.a)+" → "+fmt(x.b)+"; Δ "+diff+"; "+status(x)+lim+(x.slope!==null?"; "+L("тренд ","trend ")+signed(x.slope)+" "+unit(f)+"/"+L("сут","d"):""));}}
+ let focus=rows.find(x=>x.f[0]===metric)||rows[0];let points=mode==="journal"?focus.points:[{t:0,v:focus.a},{t:1,v:focus.b}];chart(points,focus.f);$("ata_ins_chart_caption").textContent=nm(focus.f)+" · "+(mode==="journal"?focus.n+" "+L("точек; линейный наклон: ","points; linear slope: ")+(focus.slope===null?L("недостаточно данных","insufficient data"):signed(focus.slope)+" "+unit(focus.f)+"/"+L("сут","d")):L("два сравниваемых значения; без расчёта тренда","two readings; no trend calculation"));
+ const checks=[];let by=id=>rows.find(x=>x.f[0]===id);if(!paired)checks.push(L("Недостаточно сопоставимых значений. Нужны два замера одного параметра.","Insufficient paired readings. Enter two readings of the same parameter."));
+ if(by("f").d!==null&&by("f").d!==0)checks.push(L("Частота изменилась: сравнение остальных параметров может отражать смену режима. Проверьте сопоставимость условий.","Frequency changed: other changes may reflect a changed operating regime. Verify comparability."));
+ if(by("qm3").d!==null&&by("nd").d!==null&&by("qm3").d<0&&by("nd").d>0)checks.push(L("Дебит снизился, динамический уровень углубился. Проверьте достоверность замеров, режим оборудования и историю скважины. Причина по этим двум показателям не определяется.","Liquid rate decreased and dynamic level deepened. Verify measurements, equipment regime and well history. The cause cannot be established from these two parameters."));
+ if(out)checks.push(L("Есть выходы за введённые границы. Сверьте замеры и актуальную паспортную или технологическую документацию.","Some readings are outside entered limits. Verify measurements and applicable equipment or process documentation."));
+ if(flagged)checks.push(L("Есть статистически необычные значения. Проверьте первичные записи и сопоставимость режима; не исключайте точки автоматически.","Some readings are statistically unusual. Verify raw data and regime comparability; do not automatically discard points."));
+ if(paired&&!checks.length)checks.push(L("Сравнение выполнено. Отсутствие отметок не подтверждает исправность оборудования. Оцените изменения с учётом условий эксплуатации.","Comparison completed. No flags do not establish equipment fitness. Evaluate changes in operating context."));
+ let oil=null;if(by("qm3").a!==null&&by("qm3").b!==null&&by("h2o").a!==null&&by("h2o").b!==null){let x=by("qm3").a*(1-by("h2o").a/100),y=by("qm3").b*(1-by("h2o").b/100);oil=L("Ориентировочная объёмная добыча нефти по визуальной обводнённости: ","Indicative volumetric oil rate using visual water cut: ")+fmt(x)+" → "+fmt(y)+" "+L("м³/сут","m³/d")+" (Δ "+signed(y-x)+"). "+L("Не измерение потерь добычи.","Not a measurement of production loss.");}
+ const notes=$("ata_ins_checks");notes.replaceChildren();for(const s of checks)el("p",s,notes);if(oil)el("p",oil,notes);
+ let sec="";if(Object.values(energy).some(x=>String(x).trim()!=="")){let a=number(energy.e0),b=number(energy.v0),c=number(energy.e1),d=number(energy.v1);if(a!==null&&a>0&&b!==null&&b>0&&c!==null&&c>=0&&d!==null&&d>0&&[a/b,c/d,100*((c/d)/(a/b)-1)].every(Number.isFinite)){sec=L("Удельная энергия: ","Specific energy: ")+fmt(a/b)+" → "+fmt(c/d)+" "+L("кВт·ч/м³","kWh/m³")+" (Δ "+signed(100*((c/d)/(a/b)-1))+"%).";}else sec=L("Для сравнения введите все четыре значения: объёмы и энергия до >0, энергия после ≥0.","Enter all four values: volumes and initial energy >0; final energy ≥0.");}
+ $("ata_ins_energy_result").textContent=sec;last=paired?[L("ATA ДИАГНОСТИКА — ОТЧЁТ","ATA INSIGHT — REPORT"),identity,when,...report,...checks,oil||"",sec,L("Описательная диагностика; не устанавливает причину или допустимость эксплуатации.","Descriptive analysis; does not establish root cause or operating fitness.")].filter(Boolean).join("\n"):null;$("ata_ins_share").disabled=!last||!!$("ata_ins_limit_error").textContent;
+}
+window.ataOpenInsight=function(){opened=true;nav("v_ata_insight");labels();wellOptions();buildManual();buildEnergy();modeView();};
+$("ata_ins_source").addEventListener("change",e=>{mode=e.target.value;limits={};energy={};buildEnergy();modeView();});
+$("ata_ins_well").addEventListener("change",e=>{selected=e.target.value;limits={};energy={};buildEnergy();showLimit();render();});
+$("ata_ins_refresh").addEventListener("click",()=>{let before=selected;wellOptions();if(before!==selected){limits={};energy={};buildEnergy();}showLimit();render();});
+$("ata_ins_metric").addEventListener("change",e=>{metric=e.target.value;showLimit();render();});
+$("ata_ins_lo").addEventListener("input",readLimit);$("ata_ins_hi").addEventListener("input",readLimit);
+$("ata_ins_share").addEventListener("click",()=>{if(last&&!$("ata_ins_share").disabled&&window.ataShareData)window.ataShareData({title:L("ATA ДИАГНОСТИКА","ATA INSIGHT"),text:last});});
+window.addEventListener("resize",()=>{if(opened&&$("v_ata_insight").classList.contains("active"))render();});
+$("lang_toggle_btn")?.addEventListener("click",()=>setTimeout(()=>{brand();if(opened&&$("v_ata_insight").classList.contains("active")){labels();wellOptions();buildManual();buildEnergy();modeView();}},0));
+brand();
+if(window.MANUAL){for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k].push({icon:"📊",title:eng?"ATA INSIGHT":"ATA ДИАГНОСТИКА",body:eng?["Select a well from the measurement journal or enter two comparable readings manually.","Compare current and previous values; relative changes are not calculated for temperature or percentage readings. A linear trend requires three valid dated readings; a potential outlier uses MAD against at least five previous readings.","Enter verified limits yourself; no preset equipment limits are inferred. Optional energy comparison requires measured kWh and liquid volumes.","All analysis is local. Sharing sends a report only after the user selects an action. Diagnostic flags are prompts to review data, not a root-cause or operating fitness decision."]:["Выберите скважину из журнала замеров или введите два сопоставимых замера вручную.","Сравните текущие и предыдущие значения. Для температуры и процентных показателей относительное изменение не рассчитывается. Линейный тренд требует трёх датированных точек; потенциальный выброс оценивается по MAD относительно минимум пяти предыдущих замеров.","Границы вводятся по подтверждённым данным; автоматические уставки не назначаются. Для сравнения энергоэффективности введите фактические кВт·ч и объёмы жидкости.","Анализ выполняется локально. Отчёт передаётся только после выбора действия пользователем. Диагностические отметки — повод проверить данные, а не установленная причина или подтверждение исправности."]});}}
 })();
 
 </script>
