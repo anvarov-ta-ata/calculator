@@ -732,8 +732,61 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" onclick="openAI('alisa')">
             <span class="nav-label">АЛИСА<br>AI</span>
         </div>
+        <div class="nav-primary nav-btn" id="nav_ata_simulator_btn" onclick="ataOpenSimulator()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSimulator()}"><span class="nav-label">ATA<br>SIMULATOR</span></div>
     </div>
 </div><!-- end dash -->
+
+<style id="ata-simulator-style">
+#v_ata_simulator{--sim-muted:#a1a1aa;--sim-blue:#4a90d9}
+body.light-theme #v_ata_simulator{--sim-muted:#636366}
+#v_ata_simulator .sim-card{background:var(--panel2,#1c1c1e);color:var(--text,#eee);border:1px solid rgba(128,128,128,.25);border-radius:14px;padding:14px;margin:10px 0}
+#v_ata_simulator .sim-title{font:800 1.15rem var(--font-head,system-ui);letter-spacing:1.6px;color:var(--text,#eee)}
+#v_ata_simulator .sim-caption{color:var(--sim-muted);font: .78rem/1.5 system-ui,sans-serif;margin:5px 0}
+#v_ata_simulator .sim-label{font:600 .72rem/1.4 var(--font-head,system-ui);letter-spacing:.5px;margin:10px 0 6px}
+#v_ata_simulator label{display:flex;flex-direction:column;gap:4px;min-width:0;font: .72rem/1.3 system-ui,sans-serif}
+#v_ata_simulator input:not([type=range]),#v_ata_simulator select{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid #676773;border-radius:8px;background:var(--bg,#111);color:var(--text,#eee);font: .85rem system-ui,sans-serif}
+#v_ata_simulator input[type=range]{width:100%;accent-color:var(--sim-blue);margin:14px 0}
+#v_ata_simulator .sim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+#v_ata_simulator .sim-scroll{overflow:auto}
+#v_ata_simulator table{width:100%;border-collapse:collapse;font:.76rem/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#v_ata_simulator td,#v_ata_simulator th{padding:9px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.23);white-space:nowrap;color:inherit}
+#v_ata_simulator td:first-child,#v_ata_simulator th:first-child{text-align:left;white-space:normal;min-width:112px}
+#v_ata_simulator td:nth-child(3){color:var(--sim-blue);font-weight:700}
+#v_ata_simulator canvas{display:block;width:100%;height:235px;color:var(--text,#eee)}
+#v_ata_simulator .sim-actions{display:flex;flex-wrap:wrap;gap:8px}
+#v_ata_simulator .sim-actions button{flex:1;min-width:130px}
+#v_ata_simulator .sim-note{border-left:3px solid #ff9f0a;padding-left:9px}
+</style>
+<div id="v_ata_simulator" class="view">
+<button id="ata_sim_back" class="back-btn" onclick='nav("dash")'>← МЕНЮ</button>
+<div class="sim-title">ATA SIMULATOR</div>
+<p class="sim-caption" id="ata_sim_intro"></p>
+<div class="sim-card">
+<label for="ata_sim_preset" id="ata_sim_pick" class="sim-label">Сценарий</label>
+<select id="ata_sim_preset"></select>
+<p class="sim-caption sim-note" id="ata_sim_demo"></p>
+<div class="sim-label" id="ata_sim_base_label">Исходные данные</div>
+<div class="sim-grid" id="ata_sim_inputs"></div>
+<div class="sim-label" id="ata_sim_axis_label">Изменяемый параметр</div>
+<select id="ata_sim_axis"></select>
+<label for="ata_sim_value" id="ata_sim_value_label" class="sim-label">Новое значение</label>
+<input id="ata_sim_value" type="number" step="any" inputmode="decimal">
+<input id="ata_sim_slider" type="range" aria-labelledby="ata_sim_axis_label">
+<div id="ata_sim_limits" class="sim-caption"></div>
+</div>
+<div class="sim-card">
+<div id="ata_sim_result_label" class="sim-label">Сравнение результатов</div>
+<div id="ata_sim_status" role="status" style="color:#ff9f0a;font-size:.8rem"></div>
+<div class="sim-scroll"><table><thead><tr><th id="ata_sim_th1">Показатель</th><th id="ata_sim_th2">Базовый</th><th id="ata_sim_th3">Сценарий</th><th id="ata_sim_th4">Разница</th></tr></thead><tbody id="ata_sim_results"></tbody></table></div>
+<label for="ata_sim_metric" id="ata_sim_metric_label" class="sim-label">График показателя</label>
+<select id="ata_sim_metric"></select>
+<canvas id="ata_sim_canvas" role="img" aria-describedby="ata_sim_chart_caption"></canvas>
+<p id="ata_sim_chart_caption" class="sim-caption"></p>
+<p id="ata_sim_note" class="sim-caption sim-note"></p>
+<div class="sim-actions"><button type="button" class="btn btn-outline" id="ata_sim_reset">Вернуть пример</button><button type="button" class="btn btn-blue" id="ata_sim_share">Отправить сравнение</button></div>
+</div>
+</div>
+
 
 <!-- ===== ШТУЦЕР КШД ППД ===== -->
 
@@ -14411,4 +14464,87 @@ let dt=(lim-fit)/s.slope;req(Number.isFinite(dt)&&dt>0);if(dt>h)out.push(msg("С
  if(typeof renderFavorites==="function"&&document.getElementById("fav_grid"))renderFavorites();
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",updateCount,{once:true});
 })();
+</script>
+
+<script id="ata-simulator-2026">
+
+(function(){
+"use strict";
+const P=[{"id":"vsd_freq","ru":"УЭЦН · частота ЧРП","en":"ESP · VFD frequency","v":{"Q1":100,"H1":1200,"P1":30,"f1":50,"f2":50},"axes":{"f2":[35,60,55]},"out":[["НОВАЯ ПОДАЧА Q2","NEW RATE Q2"],["НОВЫЙ НАПОР H2","NEW HEAD H2"],["НОВАЯ МОЩНОСТЬ насоса P2","NEW PUMP POWER P2"]],"note":["Законы подобия в подобных точках характеристики. Это не фактическая рабочая точка скважины. Диапазон ползунка не является допустимым диапазоном оборудования.","Affinity laws at homologous pump points, not an actual well operating point. Slider bounds are not equipment operating limits."],"valid":{"Q1":[0.000001,100000000],"H1":[0.000001,100000000],"P1":[0.000001,100000000],"f1":[0.000001,100000],"f2":[0.000001,100000]}},{"id":"ata_tech_oil_factors","ru":"Добыча · дебит и обводнённость","en":"Production · rate and water cut","v":{"q0":100,"w0":80,"q1":100,"w1":80},"axes":{"q1":[50,150,120],"w1":[60,100,85]},"out":[["Нефть после","Final oil rate"],["Изменение","Change"],["Фактор дебита жидкости","Liquid-rate effect"],["Фактор обводнённости","Water-cut effect"]],"note":["Объёмы на одинаковой базе, обводнённость объёмная. Арифметическое сравнение, не прогноз притока.","Consistent volume basis and volumetric water cut; arithmetic comparison, not inflow prediction."],"valid":{"q0":[0,100000000],"q1":[0,100000000],"w0":[0,100],"w1":[0,100]}},{"id":"vrr_balance","ru":"ППД · баланс закачки и отбора","en":"Injection · VRR balance","v":{"Q_inj":1000,"Q_liq":1000,"wc":80,"Bo":1.15,"Bw":1.02,"GOR":50,"Rs":30,"Bg":0.005},"axes":{"Q_inj":[500,1500,1200],"Q_liq":[500,1500,1200],"wc":[50,100,90]},"out":[["VRR","VRR"],["Баланс","Balance"],["Пластовая закачка","Injection volume"],["Пластовый отбор","Voidage"]],"note":["Используйте фактические PVT. VRR не доказывает поддержание давления и не назначает объём закачки.","Use actual reservoir PVT. VRR does not establish pressure maintenance or prescribe injection."],"valid":{"Q_inj":[0,1000000000],"Q_liq":[0.000001,1000000000],"wc":[0,100],"Bo":[0.000001,1000000],"Bw":[0.000001,1000000],"GOR":[0,100000000],"Rs":[0,100000000],"Bg":[0.000001,1000000]}},{"id":"ata_tech_pipe_sections","ru":"Трубопровод · гидравлические потери","en":"Pipeline · hydraulic losses","v":{"q":864,"rho":1000,"l1":100,"d1":100,"f1":0.02,"k1":1,"l2":50,"d2":50,"f2":0.02,"k2":2},"axes":{"q":[100,1600,1200],"d1":[50,200,125],"d2":[30,120,75]},"out":[["Суммарные потери давления","Total pressure loss"],["Потери 1","Section 1 loss"],["Потери 2","Section 2 loss"],["Скорость 1","Velocity 1"],["Скорость 2","Velocity 2"]],"note":["Стационарная однофазная несжимаемая жидкость; коэффициенты f и K задаются отдельно. Изменение высоты и скоростного напора исключено.","Steady incompressible single-phase flow; f and K supplied separately. Elevation and velocity-head changes excluded."]},{"id":"ata_tech_thermal_cover","ru":"Термочехлы · потери тепла","en":"Thermal covers · heat loss","v":{"d":100,"l":1,"t1":20,"k1":0.04,"t2":30,"k2":0.06,"h":10,"ti":40,"ta":-20},"axes":{"t1":[5,100,40],"t2":[5,100,60],"ta":[-60,40,-40]},"out":[["Тепловой поток","Heat flow"],["Поток на метр","Heat flow per metre"],["Наружная температура","Outer surface temperature"]],"note":["Два цилиндрических слоя, стационарная теплопередача. Не учитываются щели, торцы и переходные процессы; не подбор обогревателя.","Two cylindrical layers, steady heat transfer. Gaps, ends and transients excluded; not heater sizing."]},{"id":"ata_tech_solute_mix","ru":"Химия · концентрация при смешении","en":"Chemistry · mixed concentration","v":{"q1":100,"c1":20,"q2":300,"c2":40},"axes":{"q1":[0,500,200],"q2":[0,600,400],"c1":[0,100,50],"c2":[0,100,60]},"out":[["Концентрация смеси","Mixed concentration"],["Масса вещества в сутки","Solute mass per day"],["Суммарный расход","Total flow"]],"note":["Один компонент, одинаковые единицы, аддитивные объёмы. Реакции и осаждение не учитываются; не подбор дозировки.","Same constituent, compatible units, additive volumes. Reaction and precipitation excluded; not dose selection."]},{"id":"ata_tech_esp_energy","ru":"УЭЦН · удельная энергоэффективность","en":"ESP · specific energy use","v":{"e0":240,"v0":100,"e1":240,"v1":100},"axes":{"e1":[80,400,180],"v1":[40,200,120]},"out":[["Удельное потребление после","Final specific energy"],["Абсолютное изменение","Absolute change"],["Относительное изменение","Relative change"]],"note":["Одинаковые границы учёта и периоды измерения энергии и объёма. Разница не доказывает причину или будущую экономию.","Consistent metering boundaries and periods. Difference does not establish cause or future savings."]},{"id":"energy_consumption","ru":"Энергия · затраты за период","en":"Energy · period cost","v":{"P_active":30,"cos_fi":0.85,"hours":24,"days":30,"tariff":5.5},"axes":{"P_active":[5,60,25],"hours":[1,24,20],"tariff":[1,15,7]},"out":[["Стоимость электроэнергии","Electricity cost"],["Потребление в сутки","Daily consumption"],["Стоимость в сутки","Daily cost"]],"note":["Постоянная активная мощность, заданное время и тариф. Тариф — условное число для примера, не текущая рыночная цена.","Constant active power, entered operating time and tariff. Example tariff is not a current market price."],"valid":{"P_active":[0.000001,100000000],"cos_fi":[0.000001,1],"hours":[0.000001,24],"days":[0.000001,36500],"tariff":[0.000001,100000000]}},{"id":"ata_diag_gtm_increment","ru":"ГТМ · дополнительная добыча","en":"Intervention · incremental production","v":{"a1":12,"a2":10,"b1":9,"b2":9,"t1":10,"t2":10},"custom":{"a1":["Фактический дебит 1 (т/сут)","Actual oil rate 1 (t/d)"],"a2":["Фактический дебит 2 (т/сут)","Actual oil rate 2 (t/d)"],"b1":["Базовый дебит 1 (т/сут)","Baseline oil rate 1 (t/d)"],"b2":["Базовый дебит 2 (т/сут)","Baseline oil rate 2 (t/d)"],"t1":["Интервал 1 (сут)","Interval 1 (d)"],"t2":["Интервал 2 (сут)","Interval 2 (d)"]},"axes":{"a1":[0,25,15],"a2":[0,25,14],"t1":[1,30,15],"t2":[1,30,15]},"out":[["Дополнительная добыча / недобор","Increment / shortfall"],["Фактическая добыча","Actual production"],["Относительное изменение","Relative change"]],"note":["Два последовательных периода, вводится базовый сценарий и фактические или условные дебиты. Не доказательство причинного эффекта ГТМ; денежный эффект не рассчитывается.","Two consecutive intervals with entered baseline and actual or hypothetical rates. Not causal proof of intervention; monetary effect not calculated."]}], $=id=>document.getElementById(id);
+const en=()=>typeof appLang!=="undefined"&&appLang==="en", L=(r,e)=>en()?e:r, local=x=>x&&(en()?x.en||x.ru:x.ru||x.en);
+let p,card,base={},axis="",value=0,metric=0,last=null,opened=false;
+const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(6)).toLocaleString(en()?"en-US":"ru-RU",{maximumFractionDigits:8}):"—";
+function parse(s){const m=String(s??"").trim().match(/^([+-]?(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,]\d+)?(?:e[+-]?\d+)?)(?:\s*([^\d\s].*))?$/i);if(!m)return null;const n=Number(m[1].replace(/[ \u00a0\u202f]/g,"").replace(",","."));return Number.isFinite(n)?{n,u:(m[2]||"").trim()}:null}
+function calc(v){
+ if(Object.keys(p.v).some(k=>!Number.isFinite(v[k])||(p.valid&&p.valid[k]&&(v[k]<p.valid[k][0]||v[k]>p.valid[k][1]))))return null;
+ let e=p.custom?{actual:v.a1+";"+v.a2,base:v.b1+";"+v.b2,days:v.t1+";"+v.t2}:v;
+ if(p.id==="vsd_freq"&&(!v.Q1||!v.H1||!v.P1||!v.f1||!v.f2))return null;
+ try{const r=card.calc(e);if(!Array.isArray(r))return null;return p.out.map(([ru,eng])=>{const a=r.find(x=>Array.isArray(x)&&(String(x[0]).trim()===ru||String(x[0]).trim()===eng));return a?parse(a[1]):null;});}catch(_){return null}
+}
+function name(k){return p.custom?L(...p.custom[k]):local(card.fields.find(f=>f.id===k)?.label)||k}
+function make(tag,txt,parent){const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;if(parent)parent.appendChild(a);return a}
+function opts(el,items){el.replaceChildren();items.forEach(([v,t])=>{const a=make("option",t,el);a.value=v})}
+function readBase(){const b={};for(const k of Object.keys(p.v)){const a=$("ata_sim_input_"+k);b[k]=a&&a.value.trim()!==""?Number(a.value):NaN;}return b;}
+function bounds(){const r=p.axes[axis];return r||[0,1,0]}
+function syncSlider(reset){
+ const [lo,hi,initial]=bounds(),b=base[axis],min=Number.isFinite(b)?Math.min(lo,b):lo,max=Number.isFinite(b)?Math.max(hi,b):hi;
+ const sl=$("ata_sim_slider");sl.min=min;sl.max=max;sl.step="any";
+ if(reset)value=initial;value=Math.min(max,Math.max(min,value));sl.value=String(value);$("ata_sim_value").value=String(value);
+ $("ata_sim_limits").textContent=fmt(min)+" — "+fmt(max)+" · "+L("диапазон моделирования, не рабочие пределы","simulation range, not operating limits");
+}
+function selectPreset(id){
+ p=P.find(x=>x.id===id)||P[0];card=(window.calcs||[]).find(c=>c.id===p.id);if(!card){$("ata_sim_status").textContent=L("Расчёт недоступен","Calculator unavailable");return;}
+ base={...p.v};axis=Object.keys(p.axes)[0];metric=0;$("ata_sim_preset").value=p.id;
+ const box=$("ata_sim_inputs");box.replaceChildren();
+ for(const k of Object.keys(p.v)){let label=make("label",undefined,box);make("span",name(k),label);let t=make("input",undefined,label);t.id="ata_sim_input_"+k;t.type="number";t.inputMode="decimal";t.step="any";t.value=base[k];t.addEventListener("input",()=>{base=readBase();syncSlider(false);update()});}
+ opts($("ata_sim_axis"),Object.keys(p.axes).map(k=>[k,name(k)]));$("ata_sim_axis").value=axis;
+ opts($("ata_sim_metric"),p.out.map((x,i)=>[i,L(...x)]));$("ata_sim_metric").value="0";$("ata_sim_note").textContent=L(...p.note);
+ syncSlider(true);update();
+}
+function draw(points,chosen,unit){
+ const c=$("ata_sim_canvas"),ctx=c.getContext("2d");if(!ctx)return;
+ const w=Math.max(280,c.clientWidth||300),h=235,dpr=Math.min(window.devicePixelRatio||1,2);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.scale(dpr,dpr);
+ const st=getComputedStyle(c),fg=st.color;ctx.clearRect(0,0,w,h);ctx.font="11px system-ui";ctx.fillStyle=fg;ctx.strokeStyle="rgba(128,128,128,.35)";
+ const ok=points.filter(v=>Number.isFinite(v.y));if(!ok.length){ctx.fillText(L("Нет корректных точек","No valid points"),12,25);return;}
+ let x0=points[0].x,x1=points[points.length-1].x,y0=Math.min(...ok.map(t=>t.y)),y1=Math.max(...ok.map(t=>t.y));
+ if(chosen&&Number.isFinite(chosen.y)){y0=Math.min(y0,chosen.y);y1=Math.max(y1,chosen.y)}
+ if(y0===y1){const pad=Math.max(1,Math.abs(y0)*.05);y0-=pad;y1+=pad;}else{const pad=(y1-y0)*.08;y0-=pad;y1+=pad;}
+ const l=70,r=w-14,t=18,b=h-36,xx=x=>l+(x-x0)/(x1-x0||1)*(r-l),yy=y=>b-(y-y0)/(y1-y0)*(b-t);
+ for(let i=0;i<=4;i++){let y=y0+(y1-y0)*i/4,pos=yy(y);ctx.beginPath();ctx.moveTo(l,pos);ctx.lineTo(r,pos);ctx.stroke();ctx.fillText(fmt(y),3,pos+3);}
+ for(let i=0;i<=4;i++){let x=x0+(x1-x0)*i/4;ctx.textAlign=i===0?"left":i===4?"right":"center";ctx.fillText(fmt(x),xx(x),h-16);}ctx.textAlign="left";
+ ctx.fillText(unit||"",5,12);ctx.lineWidth=2;ctx.strokeStyle="#4a90d9";ctx.beginPath();let prev=false;
+ for(const pt of points){if(!Number.isFinite(pt.y)){prev=false;continue;}if(prev)ctx.lineTo(xx(pt.x),yy(pt.y));else ctx.moveTo(xx(pt.x),yy(pt.y));prev=true;}ctx.stroke();
+ if(chosen&&Number.isFinite(chosen.y)&&chosen.x>=x0&&chosen.x<=x1){ctx.fillStyle="#ff9f0a";ctx.beginPath();ctx.arc(xx(chosen.x),yy(chosen.y),5,0,Math.PI*2);ctx.fill();}
+}
+function update(){
+ if(!p||!card)return;const b=calc(base),scenario={...base,[axis]:value},a=calc(scenario);
+ const out=$("ata_sim_results");out.replaceChildren();last=null;
+ for(let i=0;i<p.out.length;i++){const tr=make("tr",undefined,out),x=b&&b[i],y=a&&a[i];make("td",L(...p.out[i]),tr);make("td",x?fmt(x.n)+" "+x.u:"—",tr);make("td",y?fmt(y.n)+" "+y.u:"—",tr);make("td",x&&y&&x.u===y.u?((y.n-x.n>0?"+":"")+fmt(y.n-x.n)+" "+y.u):"—",tr);}
+ const valid=!!(b&&a&&b.some(Boolean)&&a.some(Boolean));$("ata_sim_status").textContent=valid?"":L("Проверьте исходные данные: один или оба сценария не рассчитаны.","Check inputs: one or both scenarios could not be calculated.");
+ $("ata_sim_share").disabled=!valid;
+ const min=Number($("ata_sim_slider").min),max=Number($("ata_sim_slider").max),ref=(b&&b[metric])||(a&&a[metric]),unit=ref?ref.u:"";
+ const points=Array.from({length:41},(_,i)=>{const x=min+(max-min)*i/40,rr=calc({...base,[axis]:x}),q=rr&&rr[metric];return{x,y:q&&q.u===unit?q.n:null};});
+ const selected=a&&a[metric];draw(points,selected&&selected.u===unit?{x:value,y:selected.n}:null,unit);
+ $("ata_sim_chart_caption").textContent=L(...p.out[metric])+" · "+name(axis)+" · "+points.filter(q=>Number.isFinite(q.y)).length+"/41 "+L("точек","points");
+ if(valid)last=[L("ATA SIMULATOR — СЦЕНАРНОЕ СРАВНЕНИЕ","ATA SIMULATOR — SCENARIO COMPARISON"),local(p),L("Условные значения или введённые пользователем данные; не фактический прогноз.","Example or user-entered values; not an actual forecast."),...Object.keys(base).map(k=>name(k)+": "+fmt(base[k])+(k===axis?" → "+fmt(value):"")),...p.out.map((x,i)=>L(...x)+": "+(b[i]?fmt(b[i].n)+" "+b[i].u:"—")+" → "+(a[i]?fmt(a[i].n)+" "+a[i].u:"—")),L(...p.note)].join("\n");
+}
+function refreshLabels(){
+ const labels={ata_sim_back:["← МЕНЮ","← MENU"],ata_sim_intro:["Измените один параметр и сравните результаты существующего расчёта.","Change one parameter and compare results from the existing calculator."],ata_sim_demo:["Начальные значения условные. Замените их своими данными.","Initial values are examples. Replace them with your own inputs."],ata_sim_pick:["Сценарий","Scenario"],ata_sim_base_label:["Исходные данные","Base inputs"],ata_sim_axis_label:["Изменяемый параметр","Parameter to vary"],ata_sim_value_label:["Новое значение","Scenario value"],ata_sim_result_label:["Сравнение результатов","Result comparison"],ata_sim_th1:["Показатель","Metric"],ata_sim_th2:["Базовый","Base"],ata_sim_th3:["Сценарий","Scenario"],ata_sim_th4:["Разница","Delta"],ata_sim_metric_label:["График показателя","Plot metric"],ata_sim_reset:["Вернуть пример","Reset example"],ata_sim_share:["Отправить сравнение","Share comparison"]};
+ for(const [id,pair] of Object.entries(labels))$(id).textContent=L(...pair);
+}
+window.ataOpenSimulator=function(){
+ refreshLabels();opts($("ata_sim_preset"),P.map(x=>[x.id,local(x)]));nav("v_ata_simulator");selectPreset(p?p.id:P[0].id);opened=true;
+};
+$("ata_sim_preset").addEventListener("change",e=>selectPreset(e.target.value));
+$("ata_sim_axis").addEventListener("change",e=>{axis=e.target.value;syncSlider(true);update()});
+$("ata_sim_slider").addEventListener("input",e=>{value=Number(e.target.value);$("ata_sim_value").value=value.toPrecision(6);update()});
+$("ata_sim_value").addEventListener("input",e=>{if(e.target.value.trim()===""){return;}const n=Number(e.target.value);if(!Number.isFinite(n))return;value=n;const sl=$("ata_sim_slider");if(n<Number(sl.min)||n>Number(sl.max)){sl.min=Math.min(n,Number(sl.min));sl.max=Math.max(n,Number(sl.max));}sl.value=n;update()});
+$("ata_sim_metric").addEventListener("change",e=>{metric=Number(e.target.value);update()});
+$("ata_sim_reset").addEventListener("click",()=>selectPreset(p.id));
+$("ata_sim_share").addEventListener("click",()=>{if(last&&window.ataShareData)window.ataShareData({title:"ATA SIMULATOR",text:last})});
+window.addEventListener("resize",()=>{if(opened&&$("v_ata_simulator").classList.contains("active"))update()});
+$("lang_toggle_btn")?.addEventListener("click",()=>{if(opened&&$("v_ata_simulator").classList.contains("active")){setTimeout(()=>{const b={...base},a=axis,v=value,m=metric,id=p.id;refreshLabels();opts($("ata_sim_preset"),P.map(x=>[x.id,local(x)]));selectPreset(id);for(const k of Object.keys(b))$("ata_sim_input_"+k).value=Number.isFinite(b[k])?b[k]:"";base=b;axis=a;$("ata_sim_axis").value=a;value=v;metric=m;$("ata_sim_metric").value=m;syncSlider(false);update()},0)}});
+if(window.MANUAL){for(const lang of ["ru","en"]){const en=lang==="en";window.MANUAL[lang].push({icon:"📈",title:"ATA SIMULATOR",body:en?["Open ATA SIMULATOR from the main menu. Choose one of nine scenarios and replace example inputs with your own.","Select a parameter, change the slider or enter a value. Compare baseline and scenario outputs; select a metric for the graph.","The simulator uses existing calculator functions. Slider limits are not equipment limits. Share an illustrative report via the Share comparison button."]:["Откройте ATA SIMULATOR из главного меню. Выберите один из девяти сценариев и замените условные значения своими данными.","Выберите параметр, измените ползунок или введите число. Сравните базовый и новый режимы; выберите показатель для графика.","Симулятор использует существующие расчётные функции. Границы ползунков не являются допустимыми пределами оборудования. Отчёт можно отправить кнопкой «Отправить сравнение»."]});}}
+})();
+
 </script>
