@@ -768,7 +768,7 @@ body.light-theme #v_ata_simulator{--sim-muted:#636366}
 <div class="sim-label" id="ata_sim_base_label">Исходные данные</div>
 <div class="sim-grid" id="ata_sim_inputs"></div>
 <div class="sim-label" id="ata_sim_axis_label">Изменяемый параметр</div>
-<select id="ata_sim_axis"></select>
+<select id="ata_sim_axis" aria-labelledby="ata_sim_axis_label"></select>
 <label for="ata_sim_value" id="ata_sim_value_label" class="sim-label">Новое значение</label>
 <input id="ata_sim_value" type="number" step="any" inputmode="decimal">
 <input id="ata_sim_slider" type="range" aria-labelledby="ata_sim_axis_label">
@@ -14487,9 +14487,10 @@ function opts(el,items){el.replaceChildren();items.forEach(([v,t])=>{const a=mak
 function readBase(){const b={};for(const k of Object.keys(p.v)){const a=$("ata_sim_input_"+k);b[k]=a&&a.value.trim()!==""?Number(a.value):NaN;}return b;}
 function bounds(){const r=p.axes[axis];return r||[0,1,0]}
 function syncSlider(reset){
- const [lo,hi,initial]=bounds(),b=base[axis],min=Number.isFinite(b)?Math.min(lo,b):lo,max=Number.isFinite(b)?Math.max(hi,b):hi;
+ const [lo,hi,initial]=bounds(),b=base[axis];if(reset)value=initial;
+ const min=Math.min(lo,Number.isFinite(b)?b:lo,Number.isFinite(value)?value:lo),max=Math.max(hi,Number.isFinite(b)?b:hi,Number.isFinite(value)?value:hi);
  const sl=$("ata_sim_slider");sl.min=min;sl.max=max;sl.step="any";
- if(reset)value=initial;value=Math.min(max,Math.max(min,value));sl.value=String(value);$("ata_sim_value").value=String(value);
+ sl.value=Number.isFinite(value)?String(value):String((min+max)/2);$("ata_sim_value").value=Number.isFinite(value)?String(value):"";
  $("ata_sim_limits").textContent=fmt(min)+" — "+fmt(max)+" · "+L("диапазон моделирования, не рабочие пределы","simulation range, not operating limits");
 }
 function selectPreset(id){
@@ -14538,7 +14539,7 @@ window.ataOpenSimulator=function(){
 $("ata_sim_preset").addEventListener("change",e=>selectPreset(e.target.value));
 $("ata_sim_axis").addEventListener("change",e=>{axis=e.target.value;syncSlider(true);update()});
 $("ata_sim_slider").addEventListener("input",e=>{value=Number(e.target.value);$("ata_sim_value").value=value.toPrecision(6);update()});
-$("ata_sim_value").addEventListener("input",e=>{if(e.target.value.trim()===""){return;}const n=Number(e.target.value);if(!Number.isFinite(n))return;value=n;const sl=$("ata_sim_slider");if(n<Number(sl.min)||n>Number(sl.max)){sl.min=Math.min(n,Number(sl.min));sl.max=Math.max(n,Number(sl.max));}sl.value=n;update()});
+$("ata_sim_value").addEventListener("input",e=>{const n=e.target.value.trim()===""?NaN:Number(e.target.value);value=Number.isFinite(n)?n:NaN;const sl=$("ata_sim_slider");if(Number.isFinite(value)){if(value<Number(sl.min)||value>Number(sl.max)){sl.min=Math.min(value,Number(sl.min));sl.max=Math.max(value,Number(sl.max));}sl.value=value;$("ata_sim_limits").textContent=fmt(Number(sl.min))+" — "+fmt(Number(sl.max))+" · "+L("диапазон моделирования, не рабочие пределы","simulation range, not operating limits");}update()});
 $("ata_sim_metric").addEventListener("change",e=>{metric=Number(e.target.value);update()});
 $("ata_sim_reset").addEventListener("click",()=>selectPreset(p.id));
 $("ata_sim_share").addEventListener("click",()=>{if(last&&window.ataShareData)window.ataShareData({title:"ATA SIMULATOR",text:last})});
