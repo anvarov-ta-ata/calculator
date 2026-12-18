@@ -561,7 +561,7 @@ function shareAll(){
     });
   });
   if(comment) text+='━━━━━━━━━━━━━━━━\n💬 '+comment+'\n';
-  if(navigator.share){ navigator.share({title:'Баланс жидкости',text:text}); }
+  if(window.ataShareData){ window.ataShareData({title:'Баланс жидкости',text:text}); }
   else if(navigator.clipboard){ navigator.clipboard.writeText(text).then(function(){alert('Скопировано');});}
 }
 
@@ -598,6 +598,108 @@ setInterval(saveState,30000);
 window.addEventListener('beforeunload',saveState);
 
 function esc(v){ return v?String(v).replace(/"/g,'&quot;').replace(/</g,'&lt;'):''; }
+</script>
+<script id="ata_desktop_share_fix_2026">
+/* ATA unified share: native on mobile, persistent local dialog on desktop. */
+(function(){'use strict';
+  function isMobileDevice(){
+    var ua=String(navigator.userAgent||'');
+    if(/Android|iPhone|iPad|iPod|IEMobile|Opera Mini/i.test(ua)) return true;
+    if(/Windows NT|X11|Linux x86_64/i.test(ua)) return false;
+    if(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1) return true;
+    return navigator.userAgentData&&typeof navigator.userAgentData.mobile==='boolean'
+      ? navigator.userAgentData.mobile : /Mobile/i.test(ua);
+  }
+  function canUseNativeShare(){
+    return isMobileDevice()&&typeof navigator.share==='function'&&location.protocol!=='file:';
+  }
+  window.ataCanShareFiles=function(data){
+    if(!canUseNativeShare()) return !!(data&&data.files&&data.files.length);
+    try{return typeof navigator.canShare==='function'&&navigator.canShare(data);}catch(e){return false;}
+  };
+  var active=null;
+  function showPanel(data){
+    if(active) active.close();
+    data=data||{};
+    var title=String(data.title||'ATA ASSISTANT');
+    var text=String(data.text||'');
+    if(data.url&&text.indexOf(String(data.url))===-1) text+=(text?'\n':'')+String(data.url);
+    var files=Array.from(data.files||[]),urls=[],previous=document.activeElement;
+    var overlay=document.createElement('div'),dialog=document.createElement('div');
+    overlay.id='ata_share_panel';
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+    dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','ata_share_heading');
+    dialog.style.cssText='width:min(540px,100%);max-height:90vh;overflow:auto;box-sizing:border-box;background:var(--panel2,#1c1c1e);color:var(--text,#f5f5f7);border:1px solid var(--gold,#77818c);border-radius:16px;padding:18px;font-family:var(--font-head,system-ui,sans-serif);box-shadow:0 12px 48px #0008;';
+    function add(tag,content,style,parent){
+      var el=document.createElement(tag);if(content!=null)el.textContent=content;
+      if(style)el.style.cssText=style;(parent||dialog).appendChild(el);return el;
+    }
+    function close(){
+      document.removeEventListener('keydown',onKey);
+      urls.forEach(function(url){URL.revokeObjectURL(url);});
+      overlay.remove();active=null;
+      if(previous&&typeof previous.focus==='function')previous.focus();
+    }
+    function onKey(e){
+      if(e.key==='Escape'){e.preventDefault();close();return;}
+      if(e.key==='Tab'){
+        var nodes=dialog.querySelectorAll('button:not([disabled]),a[href],textarea');
+        if(!nodes.length)return;
+        if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes[nodes.length-1].focus();}
+        else if(!e.shiftKey&&document.activeElement===nodes[nodes.length-1]){e.preventDefault();nodes[0].focus();}
+      }
+    }
+    var heading=add('div','ОТПРАВИТЬ ДАННЫЕ','font-size:1rem;font-weight:700;letter-spacing:1px;margin-bottom:8px;');heading.id='ata_share_heading';
+    add('div',title,'font-size:.85rem;opacity:.85;margin-bottom:10px;overflow-wrap:anywhere;');
+    var preview=add('textarea',null,'display:block;box-sizing:border-box;width:100%;height:160px;resize:vertical;background:var(--bg,#111);color:var(--text,#f5f5f7);border:1px solid #666;border-radius:9px;padding:10px;font:13px/1.5 var(--font-mono,monospace);white-space:pre-wrap;');
+    preview.value=text;preview.readOnly=true;preview.setAttribute('aria-label','Текст для отправки');
+    var actions=add('div',null,'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;');
+    var buttonStyle='display:block;box-sizing:border-box;min-height:44px;padding:10px 6px;border:1px solid #6b7280;border-radius:9px;background:var(--bg,#111);color:var(--text,#f5f5f7);font:600 13px var(--font-head,system-ui,sans-serif);text-align:center;text-decoration:none;cursor:pointer;overflow-wrap:anywhere;';
+    var status=add('div','','min-height:18px;margin-top:10px;font-size:12px;line-height:1.4;');status.setAttribute('role','status');
+    function btn(label,fn,parent){var b=add('button',label,buttonStyle,parent||actions);b.type='button';b.addEventListener('click',fn);return b;}
+    function link(label,href,parent){var a=add('a',label,buttonStyle,parent||actions);a.href=href;return a;}
+    async function copy(max){
+      var ok=false;
+      try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);ok=true;}}catch(e){}
+      if(!ok){try{preview.focus();preview.select();ok=document.execCommand('copy');}catch(e){}}
+      if(!ok){preview.focus();preview.select();status.textContent='Выделен текст. Нажмите Ctrl+C для копирования.';}
+      else status.textContent=max?'Скопировано. Откройте МАКС и вставьте текст.':'Текст скопирован.';
+    }
+    var copyBtn=btn('Копировать',function(){copy(false);});
+    btn('МАКС (копировать)',function(){copy(true);});
+    var enc=encodeURIComponent(text),subject=encodeURIComponent(title);
+    if(enc.length+subject.length<7000){
+      var email=link('Электронная почта','mailto:?subject='+subject+'&body='+enc);
+      var tg=link('Telegram','https://t.me/share/url?url=&text='+enc);
+      var wa=link('WhatsApp','https://wa.me/?text='+enc);
+      [tg,wa].forEach(function(a){a.target='_blank';a.rel='noopener noreferrer';});
+    }else{
+      add('div','Длинный текст: скопируйте его или сохраните файл и прикрепите вручную.','font-size:12px;line-height:1.4;margin-top:8px;');
+    }
+    function download(label,blob,name,parent){
+      var url=URL.createObjectURL(blob);urls.push(url);
+      var a=link(label,url,parent);a.download=name;
+    }
+    if(text)download('Сохранить TXT',new Blob([text],{type:'text/plain;charset=utf-8'}),'ATA_report.txt');
+    if(files.length){
+      var attachments=add('div',null,'display:grid;gap:7px;margin-top:8px;');
+      add('div','Вложения ('+files.length+'): сохраните и прикрепите вручную к сообщению.','font-size:12px;line-height:1.4;',attachments);
+      files.forEach(function(file,i){var name=file.name||('ATA_file_'+(i+1));download('Сохранить '+name,file,name,attachments);});
+    }
+    var closeBtn=btn('ЗАКРЫТЬ',close,dialog);closeBtn.style.cssText+='width:100%;margin-top:12px;';
+    overlay.appendChild(dialog);document.body.appendChild(overlay);
+    active={close:close};document.addEventListener('keydown',onKey);
+    copyBtn.focus();
+  }
+  window.ataShareData=async function(data){
+    if(canUseNativeShare()){
+      try{await navigator.share(data);return true;}
+      catch(err){if(err&&err.name==='AbortError')return false;}
+    }
+    showPanel(data);return false;
+  };
+  window.ATAShareCompat={version:'2.0.0',isMobileDevice:isMobileDevice,canUseNativeShare:canUseNativeShare};
+})();
 </script>
 </body>
 </html>
