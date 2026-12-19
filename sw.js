@@ -19,6 +19,7 @@ const FILES_TO_CACHE = [
   'icon-192.png',
   'icon-512.png',
   'slides/manifest.json',
+  'ata-data-v1.js',
   'ata-batch-v1.js',
   'ata-batch-v1.js?help=20261219',
   'ata-doc/ata-doc-v2.js',
