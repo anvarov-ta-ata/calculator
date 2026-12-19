@@ -736,8 +736,47 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" id="nav_ata_insight_btn" onclick="ataOpenInsight()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenInsight()}"><span id="nav_ata_insight_label" class="nav-label">ATA<br>ДИАГНОСТИКА</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_flow_btn" onclick="ataOpenFlow()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenFlow()}"><span id="nav_ata_flow_label" class="nav-label">ATA<br>ЦЕПОЧКИ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_optimizer_btn" onclick="ataOpenOptimizer()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenOptimizer()}"><span id="nav_ata_optimizer_label" class="nav-label">ATA<br>ОПТИМИЗАТОР</span></div>
+        <div class="nav-primary nav-btn" id="nav_ata_doc_btn" onclick="ataOpenDoc()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenDoc()}"><span id="nav_ata_doc_label" class="nav-label">ATA<br>ДОКУМЕНТЫ</span></div>
     </div>
 </div><!-- end dash -->
+<style id="ata-doc-style">
+#v_ata_doc{--doc-blue:#4a90d9;--doc-muted:#a1a1aa;color:var(--text,#eee)}
+body.light-theme #v_ata_doc{--doc-muted:#636366;--doc-blue:#1765ad}
+#v_ata_doc .doc-title{font:800 1.15rem var(--font-head,system-ui);letter-spacing:1.6px}
+#v_ata_doc .doc-card{background:var(--panel2,#1c1c1e);border:1px solid rgba(128,128,128,.25);border-radius:14px;padding:14px;margin:10px 0}
+#v_ata_doc .doc-caption{font:.77rem/1.5 system-ui,sans-serif;color:var(--doc-muted);margin:7px 0;overflow-wrap:anywhere}
+#v_ata_doc label{display:flex;flex-direction:column;gap:6px;min-width:0;font:700 .75rem/1.4 system-ui,sans-serif;margin:8px 0}
+#v_ata_doc input,#v_ata_doc select{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid #676773;border-radius:10px;background:var(--bg,#111);color:var(--text,#eee);font:.85rem system-ui,sans-serif;min-height:44px}
+#v_ata_doc input[type=file]{font-size:.77rem}
+#v_ata_doc .doc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;align-items:stretch}
+#v_ata_doc .doc-grid>label>input,#v_ata_doc .doc-grid>label>select{margin-top:auto}
+#v_ata_doc .doc-action{width:100%;margin-top:8px}
+#v_ata_doc button:disabled{opacity:.45}
+#v_ata_doc .doc-file{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(128,128,128,.25);font:.8rem system-ui}
+#v_ata_doc .doc-file>span{flex:1;min-width:0;overflow-wrap:anywhere}
+#v_ata_doc .doc-reorder{display:flex;gap:4px}
+#v_ata_doc .doc-small{min-width:32px;min-height:36px;border:1px solid #777;border-radius:7px;background:var(--bg,#111);color:var(--text,#eee)}
+#v_ata_doc canvas{display:block;width:100%;height:auto;background:white;border:1px solid #777;border-radius:9px;touch-action:none;margin:10px 0}
+#v_ata_doc details{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:10px;margin:10px 0}
+#v_ata_doc summary{cursor:pointer;color:var(--doc-blue);font:700 .8rem/1.5 system-ui,sans-serif}
+#v_ata_doc .doc-warn{color:#ff9f0a!important;font-weight:600}
+</style>
+<div id="v_ata_doc" class="view">
+<button id="ata_doc_back" class="back-btn" onclick="nav('dash')">← МЕНЮ</button>
+<div id="ata_doc_title" class="doc-title">ATA ДОКУМЕНТЫ</div>
+<p id="ata_doc_intro" class="doc-caption"></p>
+<div class="doc-card">
+<label><span id="ata_doc_mode_label">Операция</span><select id="ata_doc_mode"></select></label>
+<p id="ata_doc_desc" class="doc-caption"></p>
+<label><span id="ata_doc_file_label">Выберите файлы</span><input id="ata_doc_input" type="file"></label><div id="ata_doc_files"></div>
+<div id="ata_doc_options"></div>
+<button id="ata_doc_clear" type="button" class="btn btn-outline doc-action">Очистить</button>
+<button id="ata_doc_run" type="button" class="btn btn-gold doc-action" disabled>Выполнить</button>
+</div>
+<div id="ata_doc_status" class="doc-caption" role="status" aria-live="polite"></div><div id="ata_doc_output"></div>
+<details><summary id="ata_doc_help_title">ⓘ Пояснения</summary><p id="ata_doc_help" class="doc-caption"></p></details>
+</div>
+
 <style id="ata-optimizer-style">
 #v_ata_optimizer{--opt-blue:#4a90d9;--opt-muted:#a1a1aa;color:var(--text,#eee)}
 body.light-theme #v_ata_optimizer{--opt-muted:#636366;--opt-blue:#1765ad}
@@ -15136,3 +15175,5 @@ $("lang_toggle_btn")?.addEventListener("click",()=>setTimeout(()=>{brand();if(op
 if(window.MANUAL)for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k].push({icon:"📊",title:eng?"ATA OPTIMIZER":"ATA ОПТИМИЗАТОР",body:eng?["Select an area and objective. Enter comparable daily readings, cost assumptions, period, minimum output and maximum energy.","Enter the baseline and up to six alternatives. Confirm other engineering constraints for each option to be ranked.","Compare period costs, contribution versus baseline and energy per unit of output. The best is selected only among eligible entered options; no operating setpoints are generated.","Calculations are local and use user inputs, not live forecasts. Share results through the existing report preview."]:["Выберите направление и цель. Введите сопоставимые суточные показатели, затраты, период, минимум результата и максимум энергии.","Заполните текущий режим и до шести вариантов. Подтвердите проверку прочих технологических ограничений для каждого варианта, включаемого в ранжирование.","Сравните затраты, эффект относительно текущего режима и энергию на единицу результата. Лучший выбирается только среди введённых допустимых по заданным критериям вариантов; уставки не назначаются.","Расчёты выполняются локально на введённых данных, без прогнозов. Отчёт отправляется через существующий предпросмотр."]});}
 })();
 </script>
+
+<script src="./ata-doc/ata-doc-v1.js" defer></script>
