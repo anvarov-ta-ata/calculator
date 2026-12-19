@@ -742,9 +742,70 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" id="nav_ata_report_btn" onclick="ataOpenReport()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenReport()}"><span id="nav_ata_report_label" class="nav-label">ATA<br>ОТЧЁТЫ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_forecast_btn" onclick="ataOpenSuite('forecast')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('forecast')}"><span id="nav_ata_forecast_label" class="nav-label">ATA<br>ПРОГНОЗ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_builder_btn" onclick="ataOpenSuite('builder')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('builder')}"><span id="nav_ata_builder_label" class="nav-label">ATA<br>КОНСТРУКТОР</span></div>
-        <div class="nav-primary nav-btn" id="nav_ata_dashboard_btn" onclick="ataOpenSuite('dashboard')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('dashboard')}"><span id="nav_ata_dashboard_label" class="nav-label">ATA<br>ДАШБОРД</span></div>
+        <div class="nav-primary nav-btn" id="nav_ata_dashboard_btn" onclick="ataOpenBI()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenBI()}"><span id="nav_ata_dashboard_label" class="nav-label">ATA<br>ДАШБОРД</span></div>
     </div>
 </div><!-- end dash -->
+<style id="ata-bi-style">
+#v_ata_bi{--bi-bg:#131d2b;--bi-card:#1c2939;--bi-border:#34475b;--bi-text:#e3edf8;--bi-accent:#71b7ec;--bi-muted:#a4b7ca;color:var(--bi-text)}
+body.light-theme #v_ata_bi{--bi-bg:#f0f4f8;--bi-card:#fff;--bi-border:#cad6e2;--bi-text:#263952;--bi-accent:#1c69a7;--bi-muted:#50677f}
+#v_ata_bi [hidden]{display:none!important}
+#v_ata_bi .bi_header{padding:10px 0}
+#v_ata_bi h2{color:inherit;font:800 1.15rem/1.3 var(--font-head,system-ui);letter-spacing:1.6px;margin:6px 0}
+#v_ata_bi h3{font:700 .95rem/1.4 system-ui;margin:0 0 8px;overflow-wrap:anywhere}
+#v_ata_bi h4,#v_ata_bi summary{color:var(--bi-accent);font-weight:700}
+#v_ata_bi p{font:400 .78rem/1.55 system-ui;overflow-wrap:anywhere}
+#v_ata_bi .bi_meta,#v_ata_bi #bi_source,#v_ata_bi #bi_coverage{color:var(--bi-muted)}
+#v_ata_bi .bi_card{background:var(--bi-card);border:1px solid var(--bi-border);border-radius:13px;padding:13px;min-width:0;margin:0}
+#v_ata_bi .bi_block{margin:12px 0}
+#v_ata_bi .bi_fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;align-items:end}
+#v_ata_bi label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0;font:500 .78rem/1.35 system-ui}
+#v_ata_bi input,#v_ata_bi select{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:1px solid var(--bi-border);border-radius:7px;background:var(--bi-bg);color:var(--bi-text);margin:0}
+#v_ata_bi .bi_filter{display:grid;gap:8px;align-items:end}
+#v_ata_bi .bi_actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#v_ata_bi .bi_small{width:auto;margin:0;padding:8px 11px;font-size:.73rem;line-height:1.3}
+#v_ata_bi details{border:1px solid var(--bi-border);border-radius:8px;padding:9px;margin:8px 0}
+#v_ata_bi summary{cursor:pointer;font-size:.78rem}
+#v_ata_bi .bi_fields{margin-top:8px}
+#v_ata_bi #bi_grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#v_ata_bi .bi_wide{grid-column:1/-1}
+#v_ata_bi .bi_scroll{max-width:100%;overflow-x:auto;margin:10px 0}
+#v_ata_bi .bi_canvas{width:100%;height:auto;display:block;cursor:pointer}
+#v_ata_bi table{border-collapse:collapse;width:100%;font:400 .78rem/1.35 system-ui}
+#v_ata_bi td,#v_ata_bi th{padding:8px;min-width:76px;text-align:left;border-bottom:1px solid var(--bi-border);overflow-wrap:anywhere}
+#v_ata_bi th{color:var(--bi-accent);font-weight:600}
+#v_ata_bi .bi_kpi{font:800 clamp(1.7rem,4vw,2.7rem)/1.2 system-ui;color:var(--bi-accent);overflow-wrap:anywhere;margin:16px 0}
+#v_ata_bi .bi_plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#v_ata_bi .bi_plan>div{border:1px solid var(--bi-border);padding:8px;border-radius:8px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+#v_ata_bi .bi_plan span{font-size:.72rem;color:var(--bi-muted)}
+#v_ata_bi .bi_plan strong{font-size:1.04rem}
+#v_ata_bi .bi_legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.75rem}
+#v_ata_bi .bi_legend>span,#v_ata_bi .bi_legend_item{display:flex;gap:6px;align-items:center;overflow-wrap:anywhere}
+#v_ata_bi .bi_legend i,#v_ata_bi .bi_legend_item i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+#v_ata_bi .bi_legend_item{width:100%;background:transparent;color:inherit;text-align:left;border:0;border-bottom:1px solid var(--bi-border);padding:8px 0;font:inherit;cursor:pointer}
+#v_ata_bi .bi_legend_item b{margin-left:auto;white-space:nowrap;font-size:.75rem}
+#v_ata_bi .bi_donut_legend{font-size:.78rem}
+#v_ata_bi #bi_status{color:var(--bi-accent)}
+#v_ata_bi.bi_present{position:fixed!important;inset:0!important;z-index:99999!important;background:var(--bi-bg);max-width:none!important;width:100%!important;height:100%!important;margin:0!important;padding:16px!important;overflow:auto;box-sizing:border-box}
+#v_ata_bi.bi_present .bi_edit_only,#v_ata_bi.bi_present .bi_editor{display:none!important}
+#v_ata_bi.bi_present .bi_header{position:sticky;top:0;background:var(--bi-bg);z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+@media(max-width:700px){#v_ata_bi #bi_grid{grid-template-columns:1fr}#v_ata_bi .bi_fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){#v_ata_bi .bi_fields{grid-template-columns:1fr}}
+</style>
+<div id="v_ata_bi" class="view">
+<div class="bi_header"><button id="bi_back" class="back-btn">← МЕНЮ</button><h2 id="bi_title">ATA ДАШБОРД</h2><button id="bi_full" class="btn btn-outline bi_small" type="button">Полноэкранный режим</button></div>
+<p id="bi_intro">Конструктор производственных аналитических панелей</p>
+<div class="bi_edit_only"><details><summary id="bi_help_label">ⓘ Руководство по конструктору</summary><div id="bi_help"></div></details><button id="bi_quick" class="btn btn-outline bi_small" type="button">Быстрый анализ</button></div>
+<div class="bi_card bi_block bi_edit_only"><div class="bi_fields"><label><span id="bi_file_label">Таблица XLSX / CSV</span><input id="bi_file" type="file" accept=".xlsx,.csv"></label><label><span id="bi_sheet_label">Лист</span><select id="bi_sheet"></select></label></div><p id="bi_source"></p></div>
+<p id="bi_status" role="status"></p><p id="bi_empty">Загрузите таблицу, чтобы создать аналитическую панель.</p>
+<div id="bi_controls" hidden>
+<div class="bi_card bi_block bi_edit_only"><div id="bi_filters"></div><div class="bi_actions"><button id="bi_add_filter" class="btn btn-outline bi_small" type="button">+ Фильтр</button><button id="bi_reset_filters" class="btn btn-outline bi_small" type="button">Сбросить фильтры</button></div></div>
+<div class="bi_actions"><button id="bi_add" class="btn btn-gold bi_small bi_edit_only" type="button">+ Аналитическое окно</button><button id="bi_export" class="btn btn-outline bi_small" type="button">Выгрузить Excel</button></div>
+<div class="bi_actions bi_edit_only"><button id="bi_save" class="btn btn-outline bi_small" type="button">Сохранить настройки</button><button id="bi_load" class="btn btn-outline bi_small" type="button">Восстановить настройки</button><button id="bi_cfg_export" class="btn btn-outline bi_small" type="button">Скачать JSON настроек</button><label><span id="bi_cfg_import_label">Загрузить JSON настроек</span><input id="bi_config_file" type="file" accept=".json,application/json"></label></div>
+<p id="bi_coverage"></p>
+</div>
+<div id="bi_grid"></div><div id="bi_detail" class="bi_card bi_block" hidden></div>
+</div>
+
 <style id="ata-suite-style">
 .ata_suite_links{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0}.ata_suite_links .btn{width:100%;margin:0;white-space:normal;line-height:1.35;height:100%}
 #v_ata_suite .as_chart_button{display:block;width:100%;color:inherit;background:transparent;border:0;border-bottom:1px solid rgba(128,128,128,.22);border-radius:0;text-align:left;padding:10px 0;font:inherit;cursor:pointer}
@@ -15389,3 +15450,5 @@ if(window.MANUAL)for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k]
 <script src="./ata-report-v1.js" defer></script>
 
 <script src="./ata-suite-v1.js?rev=20261219-consolidated" defer></script>
+
+<script src="./ata-dashboard-v2.js" defer></script>
