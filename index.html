@@ -740,18 +740,18 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" id="nav_ata_batch_btn" onclick="ataOpenBatch()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenBatch()}"><span id="nav_ata_batch_label" class="nav-label">ATA<br>ПАКЕТНЫЕ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_data_btn" onclick="ataOpenData()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenData()}"><span id="nav_ata_data_label" class="nav-label">ATA<br>АНАЛИТИКА</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_report_btn" onclick="ataOpenReport()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenReport()}"><span id="nav_ata_report_label" class="nav-label">ATA<br>ОТЧЁТЫ</span></div>
-        <div class="nav-primary nav-btn" id="nav_ata_control_btn" onclick="ataOpenSuite('control')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('control')}"><span id="nav_ata_control_label" class="nav-label">ATA<br>КОНТРОЛЬ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_forecast_btn" onclick="ataOpenSuite('forecast')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('forecast')}"><span id="nav_ata_forecast_label" class="nav-label">ATA<br>ПРОГНОЗ</span></div>
-        <div class="nav-primary nav-btn" id="nav_ata_economics_btn" onclick="ataOpenSuite('economics')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('economics')}"><span id="nav_ata_economics_label" class="nav-label">ATA<br>ЭКОНОМИКА</span></div>
-        <div class="nav-primary nav-btn" id="nav_ata_audit_btn" onclick="ataOpenSuite('audit')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('audit')}"><span id="nav_ata_audit_label" class="nav-label">ATA<br>АУДИТ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_builder_btn" onclick="ataOpenSuite('builder')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('builder')}"><span id="nav_ata_builder_label" class="nav-label">ATA<br>КОНСТРУКТОР</span></div>
-        <div class="nav-primary nav-btn" id="nav_ata_planner_btn" onclick="ataOpenSuite('planner')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('planner')}"><span id="nav_ata_planner_label" class="nav-label">ATA<br>ПЛАНИРОВЩИК</span></div>
-        <div class="nav-primary nav-btn" id="nav_ata_compare_btn" onclick="ataOpenSuite('compare')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('compare')}"><span id="nav_ata_compare_label" class="nav-label">ATA<br>СРАВНЕНИЕ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_dashboard_btn" onclick="ataOpenSuite('dashboard')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('dashboard')}"><span id="nav_ata_dashboard_label" class="nav-label">ATA<br>ДАШБОРД</span></div>
     </div>
 </div><!-- end dash -->
 <style id="ata-suite-style">
-#nav_ata_control_label,#nav_ata_forecast_label,#nav_ata_economics_label,#nav_ata_audit_label,#nav_ata_builder_label,#nav_ata_planner_label,#nav_ata_compare_label,#nav_ata_dashboard_label{white-space:pre-line}
+.ata_suite_links{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0}.ata_suite_links .btn{width:100%;margin:0;white-space:normal;line-height:1.35;height:100%}
+#v_ata_suite .as_chart_button{display:block;width:100%;color:inherit;background:transparent;border:0;border-bottom:1px solid rgba(128,128,128,.22);border-radius:0;text-align:left;padding:10px 0;font:inherit;cursor:pointer}
+#v_ata_suite .as_chart_button:focus-visible{outline:2px solid var(--as-blue);outline-offset:3px}
+#v_ata_suite #as_filters{align-items:end}
+
+#nav_ata_forecast_label,#nav_ata_builder_label,#nav_ata_dashboard_label{white-space:pre-line}
 #v_ata_suite{--as-blue:#4a90d9;--as-warn:#ffb547;--as-bad:#ff726c;--as-ok:#58c99e;color:var(--text,#eee)}
 body.light-theme #v_ata_suite{--as-blue:#1765ad;--as-warn:#965300;--as-bad:#b71c1c;--as-ok:#08764a}
 #v_ata_suite [hidden]{display:none!important}
@@ -797,6 +797,7 @@ body.light-theme #v_ata_suite{--as-blue:#1765ad;--as-warn:#965300;--as-bad:#b71c
 <button id="as_clear" class="btn btn-outline" type="button">Очистить ввод</button>
 <button id="as_save" class="btn btn-outline" type="button" hidden>Сохранить черновик на устройстве</button><button id="as_load" class="btn btn-outline" type="button" hidden>Открыть черновик</button><button id="as_forget" class="btn btn-outline" type="button" hidden>Удалить черновик</button>
 </div>
+<div id="as_filters" class="as_card as_grid" hidden></div>
 <button id="as_run" class="btn btn-gold" type="button">РАССЧИТАТЬ / ПРОВЕРИТЬ</button><p id="as_status" role="status"></p>
 <div id="as_result" class="as_card" hidden><div id="as_result_content"></div><button id="as_export" class="btn btn-outline" type="button">Скачать XLSX</button></div>
 </div>
@@ -877,6 +878,7 @@ body.light-theme #v_ata_data{--ad-blue:#1765ad;--ad-warn:#b71c1c;--ad-diff:#a354
 <button id="ad_back" class="back-btn" onclick="nav('dash')">← МЕНЮ</button>
 <div id="ad_title" class="ad_title">ATA АНАЛИТИКА ДАННЫХ</div>
 <p id="ad_intro"></p>
+<div class="ata_suite_links"><button id="ata_sub_audit" class="btn btn-outline" type="button" onclick="ataOpenSuite('audit')">Аудит данных и выбросы</button></div>
 <div class="ad_card">
 <h4 id="ad_a_title">Таблица A · базовая</h4>
 <label><span id="ad_a_label">Файл A (.xlsx / CSV)</span><input id="ad_file_a" type="file" accept=".xlsx,.csv"></label>
@@ -1042,6 +1044,7 @@ body.light-theme #v_ata_optimizer{--opt-muted:#636366;--opt-blue:#1765ad}
 <button id="ata_opt_back" class="back-btn" onclick="nav('dash')">← МЕНЮ</button>
 <div id="ata_opt_title" class="opt-title">ATA ОПТИМИЗАТОР</div>
 <p id="ata_opt_intro" class="opt-caption"></p>
+<div class="ata_suite_links"><button id="ata_sub_economics" class="btn btn-outline" type="button" onclick="ataOpenSuite('economics')">Экономический эффект</button><button id="ata_sub_compare" class="btn btn-outline" type="button" onclick="ataOpenSuite('compare')">Сравнение до и после</button></div>
 <div class="opt-card">
 <div class="opt-grid" id="ata_opt_settings"></div>
 <p id="ata_opt_scope" class="opt-caption"></p>
@@ -1147,6 +1150,7 @@ body.light-theme #v_ata_insight{--ins-muted:#636366;--ins-blue:#1765ad}
 <button id="ata_ins_back" class="back-btn" onclick='nav("dash")'>← МЕНЮ</button>
 <div id="ata_ins_title" class="ins-title">ATA ДИАГНОСТИКА</div>
 <p class="ins-caption" id="ata_ins_intro"></p>
+<div class="ata_suite_links"><button id="ata_sub_control" class="btn btn-outline" type="button" onclick="ataOpenSuite('control')">Контроль фонда по границам</button></div>
 <div class="ins-card">
 <label id="ata_ins_source_label" for="ata_ins_source" class="ins-head">Источник данных</label><select id="ata_ins_source"></select>
 <div id="ata_ins_journal">
@@ -15384,4 +15388,4 @@ if(window.MANUAL)for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k]
 
 <script src="./ata-report-v1.js" defer></script>
 
-<script src="./ata-suite-v1.js?rev=20261219-no-atlas" defer></script>
+<script src="./ata-suite-v1.js?rev=20261219-consolidated" defer></script>
