@@ -738,8 +738,67 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" id="nav_ata_optimizer_btn" onclick="ataOpenOptimizer()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenOptimizer()}"><span id="nav_ata_optimizer_label" class="nav-label">ATA<br>ОПТИМИЗАТОР</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_doc_btn" onclick="ataOpenDoc()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenDoc()}"><span id="nav_ata_doc_label" class="nav-label">ATA<br>ДОКУМЕНТЫ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_batch_btn" onclick="ataOpenBatch()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenBatch()}"><span id="nav_ata_batch_label" class="nav-label">ATA<br>ПАКЕТНЫЕ</span></div>
+        <div class="nav-primary nav-btn" id="nav_ata_data_btn" onclick="ataOpenData()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenData()}"><span id="nav_ata_data_label" class="nav-label">ATA<br>АНАЛИТИКА</span></div>
     </div>
 </div><!-- end dash -->
+<style id="ata-data-style">
+#v_ata_data{--ad-blue:#4a90d9;--ad-warn:#ff6961;--ad-diff:#ff9f0a;color:var(--text,#eee)}
+body.light-theme #v_ata_data{--ad-blue:#1765ad;--ad-warn:#b71c1c;--ad-diff:#a35400}
+#v_ata_data [hidden]{display:none!important}
+#v_ata_data .ad_title{font:800 1.15rem var(--font-head,system-ui);letter-spacing:1.6px}
+#v_ata_data .ad_card{background:var(--panel2,#1c1c1e);border:1px solid rgba(128,128,128,.25);border-radius:14px;padding:14px;margin:10px 0}
+#v_ata_data p{font:.77rem/1.55 system-ui,sans-serif;margin:7px 0;overflow-wrap:anywhere}
+#v_ata_data h4{color:var(--ad-blue);font:700 .82rem/1.4 system-ui,sans-serif;margin:10px 0 5px}
+#v_ata_data label{display:flex;flex-direction:column;gap:6px;min-width:0;font:700 .75rem/1.4 system-ui,sans-serif;margin:8px 0}
+#v_ata_data select,#v_ata_data input{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid #676773;border-radius:10px;background:var(--bg,#111);color:var(--text,#eee);font:.85rem system-ui,sans-serif;min-height:44px}
+#v_ata_data .ad_action{width:100%;min-height:44px;margin:7px 0;white-space:normal}
+#v_ata_data .ad_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;align-items:stretch}
+#v_ata_data .ad_grid input,#v_ata_data .ad_grid select{margin-top:auto}
+#v_ata_data .ad_pair{border:1px solid rgba(128,128,128,.25);padding:10px;margin:8px 0;border-radius:10px;min-width:0}
+#v_ata_data .ad_pair h4{margin-top:0}
+#v_ata_data .ad_stat{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid rgba(128,128,128,.2);font:.78rem/1.4 system-ui,sans-serif}
+#v_ata_data .ad_stat strong{font-variant-numeric:tabular-nums;flex-shrink:0}
+#v_ata_data .ad_scroll{overflow:auto;max-height:55vh;border:1px solid #676773;border-radius:9px}
+#v_ata_data table{border-collapse:collapse;min-width:100%;font:.75rem system-ui,sans-serif}
+#v_ata_data th,#v_ata_data td{padding:9px;border-bottom:1px solid #676773;text-align:left;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+#v_ata_data th{position:sticky;top:0;background:var(--panel2,#29292b)}
+#v_ata_data .ad_error{color:var(--ad-warn)!important}
+#v_ata_data .ad_diff{color:var(--ad-diff)!important}
+#v_ata_data details{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:10px;margin:10px 0}
+#v_ata_data summary{cursor:pointer;color:var(--ad-blue);font:700 .8rem/1.5 system-ui,sans-serif}
+#nav_ata_data_label{white-space:pre-line}
+</style>
+<div id="v_ata_data" class="view">
+<button id="ad_back" class="back-btn" onclick="nav('dash')">← МЕНЮ</button>
+<div id="ad_title" class="ad_title">ATA АНАЛИТИКА ДАННЫХ</div>
+<p id="ad_intro"></p>
+<div class="ad_card">
+<h4 id="ad_a_title">Таблица A · базовая</h4>
+<label><span id="ad_a_label">Файл A (.xlsx / CSV)</span><input id="ad_file_a" type="file" accept=".xlsx,.csv"></label>
+<label id="ad_sheet_wrap_a" hidden><span id="ad_sheet_label_a">Лист A</span><select id="ad_sheet_a"></select></label>
+<p id="ad_file_status_a" role="status" aria-live="polite"></p>
+<h4 id="ad_b_title">Таблица B · сравниваемая</h4>
+<label><span id="ad_b_label">Файл B (.xlsx / CSV)</span><input id="ad_file_b" type="file" accept=".xlsx,.csv"></label>
+<label id="ad_sheet_wrap_b" hidden><span id="ad_sheet_label_b">Лист B</span><select id="ad_sheet_b"></select></label>
+<p id="ad_file_status_b" role="status" aria-live="polite"></p>
+</div>
+<div class="ad_card" id="ad_mapping_card" hidden>
+<h4 id="ad_keys_title">Ключ сопоставления</h4><div id="ad_keys"></div>
+<button id="ad_add_key" class="btn btn-outline ad_action" type="button">Добавить часть ключа</button>
+<h4 id="ad_fields_title">Показатели для сверки</h4><div id="ad_fields"></div>
+<button id="ad_auto" class="btn btn-outline ad_action" type="button">Подобрать по одинаковым заголовкам</button>
+<button id="ad_add_field" class="btn btn-outline ad_action" type="button">Добавить показатель</button>
+</div>
+<button id="ad_run" class="btn btn-gold ad_action" type="button" disabled>Сравнить таблицы</button>
+<button id="ad_clear" class="btn btn-outline ad_action" type="button">Очистить</button>
+<p id="ad_status" role="status" aria-live="polite"></p>
+<div id="ad_summary"></div>
+<label id="ad_filter_wrap" hidden><span id="ad_filter_label">Показать</span><select id="ad_filter"></select></label>
+<div id="ad_result"></div>
+<button id="ad_export" class="btn btn-outline ad_action" type="button" disabled>Скачать отчёт Excel</button>
+<details><summary id="ad_help_title">ⓘ Пояснения</summary><div id="ad_help"></div></details>
+</div>
+
 <style id="ata-batch-style">
 #v_ata_batch{color:var(--text,#eee)}
 #v_ata_batch [hidden]{display:none!important}
@@ -15215,3 +15274,5 @@ if(window.MANUAL)for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k]
 <script src="./ata-doc/ata-doc-v2.js?help=20261219" defer></script>
 
 <script src="./ata-batch-v1.js?help=20261219" defer></script>
+
+<script src="./ata-data-v1.js" defer></script>
