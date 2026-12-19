@@ -25,7 +25,7 @@ const spec={
  compress:["Перезапись PDF с объектными потоками без намеренного ухудшения качества. Если размер не уменьшился, будет сообщено об этом.","Rewrites the PDF with object streams without intentional quality loss. Reports if no size reduction is achieved."],
  docx:["Текстовые страницы читаются напрямую, сканы — через OCR. В Word восстанавливаются абзацы, заголовки, приблизительные таблицы и разделение по страницам; изображения и точная верстка не переносятся.","Text pages are read directly, scans through OCR. Word reconstructs paragraphs, headings, approximate tables and page breaks; images and exact layout are not retained."],
  xlsx:["Распознаёт текст и сканы, группирует строки и приблизительные колонки. Проверьте ячейки, особенно числа.","Recognizes text and scans and groups approximate rows and columns. Check cells, especially numbers."],
- ocr_docx:["Принудительное распознавание PDF, JPG, PNG или WebP. Для бледных сканов автоматически корректируется контраст. Проверьте числа и границы столбцов в редактируемом DOCX.","Force OCR on PDF, JPG, PNG or WebP. Faint scans receive automatic contrast adjustment. Check numbers and column boundaries in the editable DOCX."],
+ ocr_docx:["Принудительное распознавание PDF, JPG, PNG или WebP. Для бледных сканов корректируется контраст, при выраженном наклоне строк до 4° выполняется попытка выравнивания. Числа с уверенностью ниже 75 отмечаются в списке проверки. Проверьте числа и границы столбцов в редактируемом DOCX.","Force OCR on PDF, JPG, PNG or WebP. Faint scans receive contrast adjustment. Small skew under 4° may be corrected. Numeric tokens below 75 confidence appear in a review list. Check numbers and column boundaries in the editable DOCX."],
  ocr_txt:["Распознавание PDF или фото в текстовый файл UTF-8.","Recognize PDF or photo into a UTF-8 text file."]
 };
 function brand(){let i=$("nav_ata_doc_label");if(i)i.innerHTML=en()?"ATA<br>DOC":"ATA<br>ДОКУМЕНТЫ";$("ata_doc_title").textContent=L("ATA ДОКУМЕНТЫ","ATA DOC");}
@@ -152,6 +152,25 @@ async function canvasForPhoto(f){
  }finally{URL.revokeObjectURL(url);}
 }
 // Stretch low-contrast scans only. Do not binarize fine numeric columns.
+
+function estimateSkew(im,w,h){
+ let step=Math.max(1,Math.ceil(Math.max(w,h)/850)),xs=[],ys=[];
+ for(let y=step;y<h-step;y+=step)for(let x=step;x<w-step;x+=step){
+ let i=(y*w+x)*4;if(im[i]+im[i+1]+im[i+2]<345){xs.push(x);ys.push(y);}
+ }
+ if(xs.length<250||xs.length>90000)return 0;
+ let score=a=>{let bins=new Uint32Array(2*h+8),n=0,k=Math.tan(a*Math.PI/180);
+ for(let i=0;i<xs.length;i++){let b=Math.round((ys[i]-xs[i]*k+w*.1)/step);if(b<bins.length)n+=2*(bins[b]++)+1;}return n;};
+ let base=score(0),best=base,angle=0;
+ for(let j=-16;j<=16;j++){let v=score(j/4);if(v>best){best=v;angle=j/4;}}
+ return best>base*1.17&&Math.abs(angle)>=.5&&Math.abs(angle)<4?angle:0;
+}
+function straighten(c){
+ let a=estimateSkew(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height)*Math.PI/180;
+ if(!a)return c;let out=document.createElement('canvas'),sin=Math.abs(Math.sin(a)),cos=Math.cos(a);
+ out.width=Math.ceil(c.width*cos+c.height*sin);out.height=Math.ceil(c.height*cos+c.width*sin);
+ let ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.translate(out.width/2,out.height/2);ctx.rotate(-a);ctx.drawImage(c,-c.width/2,-c.height/2);return out;
+}
 function normalizeScan(c){
  const ctx=c.getContext('2d'),im=ctx.getImageData(0,0,c.width,c.height),a=im.data,h=new Uint32Array(256);
  for(let i=0;i<a.length;i+=4)h[(77*a[i]+150*a[i+1]+29*a[i+2])>>8]++;
@@ -166,12 +185,12 @@ async function structuredExtract(f,force){
   if(++ocrCount>25)fail("Для OCR не более 25 страниц за один раз. Разделите PDF на части.","OCR is limited to 25 pages per run. Split the PDF into parts.");
   if(!worker)worker=await makeOcr();let timer;
   try{
-   normalizeScan(c);const work=worker.recognize(c,{}, {text:true,tsv:true});
+   normalizeScan(c);c=straighten(c);const work=worker.recognize(c,{}, {text:true,tsv:true});
    const result=await Promise.race([work,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(L("Распознавание страницы заняло слишком много времени.","Page OCR timed out."))),180000);})]);
    const d=result.data,layout=fromOcr(d.tsv,c.width,c.height);
    if(!layout.rows.length&&d.text?.trim())layout.rows=d.text.trim().split(/\r?\n/).filter(Boolean).map((t,i)=>({y:i*20,h:18,cells:[{t,x:0,end:c.width}]}));
    if(layout.rows.length&&Number.isFinite(d.confidence)&&d.confidence<75)low++;
-   layout.ocr=true;layout.confidence=d.confidence;return layout;
+   layout.uncertain=String(d.tsv||'').split(/\r?\n/).map(x=>x.split('\t')).filter(x=>x[0]==='5'&&+x[10]>=0&&+x[10]<75&&/\d/.test(x[11]||'')).map(x=>x[11]);layout.ocr=true;layout.confidence=d.confidence;return layout;
   }finally{clearTimeout(timer);c.width=1;c.height=1;}
  };
  try{
@@ -244,7 +263,7 @@ async function process(){
  if(files.length>20||files.reduce((s,f)=>s+f.size,0)>60*1024*1024){status(L("Не более 20 файлов и 60 МБ суммарно.","Maximum 20 files and 60 MB total."),true);return;}
  lock(true);status(L("Обработка…","Processing…"));
  try{
- if(ocrModes.includes(mode)){const r=await structuredExtract(files[0],mode==="ocr_docx"||mode==="ocr_txt");const ext=mode==="ocr_txt"?"txt":mode==="xlsx"?"xlsx":"docx";let b=ext==="docx"?layoutWord(r.pages):ext==="xlsx"?layoutExcel(r.pages):new Blob(["\ufeff",layoutText(r.pages)],{type:"text/plain;charset=utf-8"});downloaded(b,"ATA_DOC."+ext,L("Готово. Страниц: ","Done. Pages: ")+r.pages.length+L("; OCR: ","; OCR: ")+r.ocrCount+(r.empty?L("; пустых/не распознано: ","; unrecognized: ")+r.empty:"")+(r.low?L("; низкая уверенность OCR: ","; low OCR confidence: ")+r.low:"")+L(". Проверьте текст, числа и таблицы."," . Verify text, numbers and tables."));return;}
+ if(ocrModes.includes(mode)){const r=await structuredExtract(files[0],mode==="ocr_docx"||mode==="ocr_txt");const ext=mode==="ocr_txt"?"txt":mode==="xlsx"?"xlsx":"docx";let b=ext==="docx"?layoutWord(r.pages):ext==="xlsx"?layoutExcel(r.pages):new Blob(["\ufeff",layoutText(r.pages)],{type:"text/plain;charset=utf-8"});downloaded(b,"ATA_DOC."+ext,L("Готово. Страниц: ","Done. Pages: ")+r.pages.length+L("; OCR: ","; OCR: ")+r.ocrCount+(r.empty?L("; пустых/не распознано: ","; unrecognized: ")+r.empty:"")+(r.low?L("; низкая уверенность OCR: ","; low OCR confidence: ")+r.low:"")+L(". Проверьте текст, числа и таблицы."," . Verify text, numbers and tables."));let warnings=r.pages.flatMap((p,i)=>(p.uncertain||[]).map(x=>L("Стр. ","Page ")+(i+1)+": "+x));if(warnings.length){let box=make("details","",$("ata_doc_output"),"doc-caption");make("summary",L("Проверить числа OCR: ","Review OCR numbers: ")+warnings.length,box);make("p",warnings.join(" · "),box);}return;}
  const {PDFDocument,degrees}=await pdfLib(),name="ATA_DOC.pdf";let dst;
  if(mode==="images"){dst=await PDFDocument.create();for(let f of files){let img=await dst.embedPng(await imageBytes(f)),p=dst.addPage([595.28,841.89]),scale=Math.min((595.28-32)/img.width,(841.89-32)/img.height),w=img.width*scale,h=img.height*scale;p.drawImage(img,{x:(595.28-w)/2,y:(841.89-h)/2,width:w,height:h});}}
  else{let docs=[],n=0;for(let f of files){let d=await PDFDocument.load(await f.arrayBuffer(),{updateMetadata:false});n+=d.getPageCount();if(n>300)fail("Слишком много страниц.","Too many pages.");if(!d.getPageCount())fail("Нет страниц.","No pages.");docs.push(d);}let d=docs[0],count=d.getPageCount();

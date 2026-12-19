@@ -1,7 +1,7 @@
 // ATA Oil & Gas Field Calculator — Service Worker
 // v17: Urals показывается только по прямой котировке, без расчётных подмен,
 //     пропуск POST и /api/, пропуск всех внешних доменов
-const CACHE_NAME = 'ata-calc-v23';
+const CACHE_NAME = 'ata-calc-v24';
 
 // База вычисляется от расположения самого sw.js:
 // на Vercel   -> '/'
@@ -24,9 +24,7 @@ const FILES_TO_CACHE = [
   'ata-suite-v1.js?rev=20261219-consolidated',
   'ata-report-v1.js',
   'ata-data-v1.js',
-  'ata-batch-v1.js',
   'ata-batch-v1.js?help=20261219',
-  'ata-doc/ata-doc-v2.js',
   'ata-doc/ata-doc-v2.js?help=20261219',
   'ata-doc/pdf-lib-v1.js',
   'ata-doc/pdf-v1.mjs',
@@ -44,7 +42,11 @@ self.addEventListener('install', event => {
     caches.open(CACHE_NAME).then(cache =>
       Promise.allSettled(
         FILES_TO_CACHE.map(url =>
-          cache.add(url).catch(err => console.warn('[SW] Failed to cache:', url, err))
+          cache.add(new Request(url,{cache:'reload'})).catch(async err => {
+            const previous=await caches.match(url);
+            if(previous)await cache.put(url,previous);
+            else console.warn('[SW] Failed to cache:',url,err);
+          })
         )
       )
     )
@@ -58,7 +60,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(names =>
       Promise.all(
-        names.filter(n => n.startsWith('ata-calc-') && n !== CACHE_NAME).map(n => {
+        names.filter(n => /^ata-calc-v\d+$/.test(n) && n !== CACHE_NAME).map(n => {
           console.log('[SW] Deleting old cache:', n);
           return caches.delete(n);
         })
@@ -83,6 +85,16 @@ self.addEventListener('fetch', event => {
   // 3) Свой бэкенд /api/ — только сеть, никогда не кэшируем
   if (url.pathname.includes('/api/') || url.pathname.endsWith('/oil-ticker-data.json')) return;
 
+  // Keep OCR assets that were used online available across app upgrades.
+  if(url.pathname.startsWith(BASE+'ata-doc/ocr/')){
+    event.respondWith(caches.open('ata-ocr-v1').then(async cache=>{
+      const hit=await cache.match(req);if(hit)return hit;
+      const response=await fetch(req);
+      if(response.status===200)try{await cache.put(req,response.clone());}catch(e){}
+      return response;
+    }));
+    return;
+  }
   // 4) HTML — Network First: свежая версия при наличии сети, кэш офлайн
   const isHTML = req.destination === 'document' ||
                  url.pathname.endsWith('.html') ||

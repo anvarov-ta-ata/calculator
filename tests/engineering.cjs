@@ -44,3 +44,23 @@ const ocr=new Function(parts+';return {fromOcr,layoutBlocks}')();
 const data=['header',...['Имя','Тонн','А','12'].map((v,i)=>[5,0,0,0,0,0,i%2*200,Math.floor(i/2)*22,40,16,92,v].join('\t'))].join('\n');
 const table=ocr.layoutBlocks(ocr.fromOcr(data,500,700))[0];assert.equal(table.kind,'table');assert.equal(table.rows[1][1],'12');
 console.log('OCR table passed');
+
+const smart=calc('smart',[['Скважина 125, дебит жидкости 120 м³/сут, обводнённость 85%, плотность нефти 850 кг/м³']]);
+assert.deepEqual(smart.rows[0],[1,'125',120,85,850]);
+assert.equal(calc('smart',[['Well 42, liquid rate 100 m³/d, water cut 80%, oil density 820 kg/m³']]).rows.length,1);
+assert.equal(calc('smart',[['Well 42, liquid rate 100 m³/h, water cut 80%, oil density 820 kg/m³']]).rows.length,0);
+for(let i=1;i<=4;i++){let v=['A',120,85,850,15.3],target=v[i];v[i]='';let a=calc('reverse',[v]);assert.ok(Math.abs(a.rows[0][i+1]-target)<1e-8);}
+for(let v of [['A','',100,850,0],['A',120,'',850,150],['A',0,'',850,0],['A',20,'','',0]])assert.equal(calc('reverse',[v]).issues.length,1);
+let watch=calc('watch',[['A','Q','t','2026-01-02',110],['A','Q','t','2026-01-01',100],['B','Q','t','2026-01-01',0],['B','Q','t','2026-01-02',2],['C','Q','t','2026-01-01',2]],{threshold:10});
+assert.equal(watch.summary[1][1],2);assert.equal(watch.issues.length,1);
+assert.equal(calc('twin',[['A',1800,1400,900,1500,1650,700,1700]]).rows[0][10],200);
+const skew=new Function(docsrc.slice(docsrc.indexOf('function estimateSkew'),docsrc.indexOf('function straighten'))+';return estimateSkew')();
+function scan(deg){let im=new Uint8ClampedArray(500*400*4).fill(255);for(let y=40;y<360;y+=30)for(let x=30;x<460;x++)if(x%15<11){let i=(x+500*(y+Math.round(x*Math.tan(deg*Math.PI/180))))*4;im.fill(0,i,i+4);}return im;}
+assert.equal(skew(scan(0),500,400),0);assert.equal(skew(scan(2),500,400),2);
+console.log('Smart, reverse, watch, twin and scan skew checks passed');
+
+t.bridge('smart',[['Well 42, liquid rate 100 m³/d, water cut 80%, oil density 820 kg/m³']]);t.run();
+assert.ok(t.ST().output);assert.equal(t.ST().output.rows.length,1);
+t.bridge('reverse',[['X',120,85,850,'']]);t.run();assert.ok(t.explain('reverse',t.ST().output).includes('15.3'));
+t.bridge('twin',[['X',1800,1400,900,1500,1650,700,1700]]);t.run();assert.equal(els.as_status.textContent,'');
+console.log('Integrated checks passed');
