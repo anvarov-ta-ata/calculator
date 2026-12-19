@@ -744,7 +744,6 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" id="nav_ata_forecast_btn" onclick="ataOpenSuite('forecast')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('forecast')}"><span id="nav_ata_forecast_label" class="nav-label">ATA<br>ПРОГНОЗ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_economics_btn" onclick="ataOpenSuite('economics')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('economics')}"><span id="nav_ata_economics_label" class="nav-label">ATA<br>ЭКОНОМИКА</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_audit_btn" onclick="ataOpenSuite('audit')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('audit')}"><span id="nav_ata_audit_label" class="nav-label">ATA<br>АУДИТ</span></div>
-        <div class="nav-primary nav-btn" id="nav_ata_atlas_btn" onclick="ataOpenSuite('atlas')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('atlas')}"><span id="nav_ata_atlas_label" class="nav-label">ATA<br>АТЛАС</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_builder_btn" onclick="ataOpenSuite('builder')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('builder')}"><span id="nav_ata_builder_label" class="nav-label">ATA<br>КОНСТРУКТОР</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_planner_btn" onclick="ataOpenSuite('planner')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('planner')}"><span id="nav_ata_planner_label" class="nav-label">ATA<br>ПЛАНИРОВЩИК</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_compare_btn" onclick="ataOpenSuite('compare')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('compare')}"><span id="nav_ata_compare_label" class="nav-label">ATA<br>СРАВНЕНИЕ</span></div>
@@ -752,7 +751,7 @@ function ataSafeFilename(value){
     </div>
 </div><!-- end dash -->
 <style id="ata-suite-style">
-#nav_ata_control_label,#nav_ata_forecast_label,#nav_ata_economics_label,#nav_ata_audit_label,#nav_ata_atlas_label,#nav_ata_builder_label,#nav_ata_planner_label,#nav_ata_compare_label,#nav_ata_dashboard_label{white-space:pre-line}
+#nav_ata_control_label,#nav_ata_forecast_label,#nav_ata_economics_label,#nav_ata_audit_label,#nav_ata_builder_label,#nav_ata_planner_label,#nav_ata_compare_label,#nav_ata_dashboard_label{white-space:pre-line}
 #v_ata_suite{--as-blue:#4a90d9;--as-warn:#ffb547;--as-bad:#ff726c;--as-ok:#58c99e;color:var(--text,#eee)}
 body.light-theme #v_ata_suite{--as-blue:#1765ad;--as-warn:#965300;--as-bad:#b71c1c;--as-ok:#08764a}
 #v_ata_suite [hidden]{display:none!important}
@@ -778,8 +777,6 @@ body.light-theme #v_ata_suite{--as-blue:#1765ad;--as-warn:#965300;--as-bad:#b71c
 #v_ata_suite .as_metric span{font-size:.72rem;opacity:.8}
 #v_ata_suite .as_metric strong{color:var(--as-blue);font-size:1rem}
 #v_ata_suite .as_diagram{width:100%;height:auto;display:block;margin:12px 0;border-radius:10px}
-#v_ata_suite .as_picks{display:flex;flex-wrap:wrap;gap:6px}
-#v_ata_suite .as_selected{border-color:var(--as-warn);color:var(--as-warn)}
 #v_ata_suite .as_barrow{margin:12px 0;font-size:.78rem}
 #v_ata_suite .as_track{height:13px;border-radius:4px;background:rgba(128,128,128,.2);position:relative;overflow:hidden}
 #v_ata_suite .as_track:after{content:'';position:absolute;left:50%;height:100%;width:1px;background:currentColor;opacity:.6}
@@ -792,7 +789,6 @@ body.light-theme #v_ata_suite{--as-blue:#1765ad;--as-warn:#965300;--as-bad:#b71c
 <button id="as_back" class="back-btn" onclick="nav('dash')">← МЕНЮ</button>
 <div id="as_title" class="as_title"></div><p id="as_intro"></p>
 <details><summary id="as_help_label">ⓘ Пояснение к модулю</summary><div id="as_help"></div></details>
-<div id="as_atlas" hidden></div>
 <div id="as_tools" hidden>
 <div id="as_settings" class="as_card as_grid" hidden></div>
 <div class="as_card"><label><span id="as_mode_label">Источник данных</span><select id="as_mode"><option id="as_manual_opt" value="manual">Ручной ввод</option><option id="as_import_opt" value="import">Импорт XLSX / CSV</option></select></label>
@@ -15388,4 +15384,4 @@ if(window.MANUAL)for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k]
 
 <script src="./ata-report-v1.js" defer></script>
 
-<script src="./ata-suite-v1.js" defer></script>
+<script src="./ata-suite-v1.js?rev=20261219-no-atlas" defer></script>
