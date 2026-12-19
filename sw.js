@@ -19,7 +19,7 @@ const FILES_TO_CACHE = [
   'icon-192.png',
   'icon-512.png',
   'slides/manifest.json',
-  'ata-suite-v1.js?rev=20261219-no-atlas',
+  'ata-suite-v1.js?rev=20261219-consolidated',
   'ata-report-v1.js',
   'ata-data-v1.js',
   'ata-batch-v1.js',
