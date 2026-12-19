@@ -737,8 +737,47 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" id="nav_ata_flow_btn" onclick="ataOpenFlow()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenFlow()}"><span id="nav_ata_flow_label" class="nav-label">ATA<br>ЦЕПОЧКИ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_optimizer_btn" onclick="ataOpenOptimizer()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenOptimizer()}"><span id="nav_ata_optimizer_label" class="nav-label">ATA<br>ОПТИМИЗАТОР</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_doc_btn" onclick="ataOpenDoc()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenDoc()}"><span id="nav_ata_doc_label" class="nav-label">ATA<br>ДОКУМЕНТЫ</span></div>
+        <div class="nav-primary nav-btn" id="nav_ata_batch_btn" onclick="ataOpenBatch()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenBatch()}"><span id="nav_ata_batch_label" class="nav-label">ATA<br>ПАКЕТНЫЕ</span></div>
     </div>
 </div><!-- end dash -->
+<style id="ata-batch-style">
+#v_ata_batch{color:var(--text,#eee)}
+#v_ata_batch [hidden]{display:none!important}
+#v_ata_batch .ab_title{font:800 1.15rem var(--font-head,system-ui);letter-spacing:1.6px}
+#v_ata_batch .ab_card{background:var(--panel2,#1c1c1e);border:1px solid rgba(128,128,128,.25);border-radius:14px;padding:14px;margin:10px 0}
+#v_ata_batch p,#v_ata_batch summary{font:.77rem/1.5 system-ui,sans-serif;color:var(--text,#eee);overflow-wrap:anywhere}
+#v_ata_batch label{display:flex;flex-direction:column;gap:6px;min-width:0;font:700 .75rem/1.4 system-ui,sans-serif;margin:8px 0}
+#v_ata_batch select,#v_ata_batch input{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid #676773;border-radius:10px;background:var(--bg,#111);color:var(--text,#eee);font:.85rem system-ui,sans-serif;min-height:44px}
+#v_ata_batch .ab_action{width:100%;margin:7px 0;white-space:normal;min-height:44px}
+#v_ata_batch .ab_grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:stretch}
+#v_ata_batch .ab_grid select{margin-top:auto}
+#v_ata_batch .ab_scroll{overflow:auto;max-height:55vh;border:1px solid #676773;border-radius:9px}
+#v_ata_batch table{border-collapse:collapse;min-width:100%;font:.75rem system-ui,sans-serif}
+#v_ata_batch th,#v_ata_batch td{padding:9px;border-bottom:1px solid #676773;text-align:left;white-space:nowrap}
+#v_ata_batch th{position:sticky;top:0;background:var(--panel2,#29292b)}
+#v_ata_batch .ab_error{color:#ff6961!important}
+#nav_ata_batch_label{white-space:pre-line}
+</style>
+<div id="v_ata_batch" class="view">
+<button id="ab_back" class="back-btn" onclick="nav('dash')">← МЕНЮ</button>
+<div id="ab_title" class="ab_title">ATA ПАКЕТНЫЕ РАСЧЁТЫ</div>
+<p id="ab_intro"></p>
+<div class="ab_card">
+<label><span id="ab_method_label">Методика</span><select id="ab_method"></select></label>
+<p id="ab_note"></p>
+<button id="ab_template" type="button" class="btn btn-outline ab_action">Скачать шаблон Excel</button>
+<label><span id="ab_file_label">Excel (.xlsx) или CSV</span><input id="ab_file" type="file" accept=".xlsx,.csv"></label>
+<label id="ab_sheet_wrap" hidden><span id="ab_sheet_label">Лист</span><select id="ab_sheet"></select></label>
+<div id="ab_maps" hidden><p id="ab_maps_title">Соответствие столбцов</p><div id="ab_mapping" class="ab_grid"></div></div>
+<button id="ab_clear" type="button" class="btn btn-outline ab_action">Очистить</button>
+<button id="ab_run" type="button" class="btn btn-gold ab_action" disabled>Рассчитать таблицу</button>
+</div>
+<p id="ab_status" role="status" aria-live="polite"></p>
+<div id="ab_result"></div>
+<button id="ab_export" type="button" class="btn btn-outline ab_action" disabled>Скачать результаты Excel</button>
+<details><summary id="ab_help_title">ⓘ Пояснения</summary><p id="ab_help"></p></details>
+</div>
+
 <style id="ata-doc-style">
 #v_ata_doc{--doc-blue:#4a90d9;--doc-muted:#a1a1aa;color:var(--text,#eee)}
 body.light-theme #v_ata_doc{--doc-muted:#636366;--doc-blue:#1765ad}
@@ -15177,3 +15216,5 @@ if(window.MANUAL)for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k]
 </script>
 
 <script src="./ata-doc/ata-doc-v2.js" defer></script>
+
+<script src="./ata-batch-v1.js" defer></script>
