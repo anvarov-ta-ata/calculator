@@ -13400,7 +13400,7 @@ html{ scrollbar-gutter: stable; }
     if(stale[id]===String(value)) return original(id,'—',null);
     return original(id,value,change);
   };
-  function validQuote(id,q){
+  function validQuote(id,q,historical){
     if(!q || sources[id].indexOf(q.source)===-1 || typeof q.date!=='string' ||
        !/^\d{4}-\d{2}-\d{2}$/.test(q.date) ||
        typeof q.price!=='number' || !Number.isFinite(q.price) || q.price<=0 ||
@@ -13408,56 +13408,93 @@ html{ scrollbar-gutter: stable; }
     var time=Date.parse(q.date+'T00:00:00Z');
     if(!Number.isFinite(time) || new Date(time).toISOString().slice(0,10)!==q.date) return false;
     var age=Math.floor((Date.now()-time)/86400000);
-    if(age<0 || age>(id==='urals'?5:3)) return false;
+    if(age<0 || age>(historical?7:(id==='urals'?5:3))) return false;
     if(q.source.indexOf('Yahoo Finance')===0){
       var quoted=Date.parse(q.quoteTime);
       if(!Number.isFinite(quoted) || new Date(quoted).toISOString().slice(0,10)!==q.date ||
-         Date.now()-quoted>3*86400000 || quoted>Date.now()+300000) return false;
+         Date.now()-quoted>(historical?7:3)*86400000 || quoted>Date.now()+300000) return false;
     }
     return true;
   }
-  function paint(id,q){
-    var ok=validQuote(id,q), pct=ok?100*(q.price/q.previous-1):null;
+  function paint(id,q,cached){
+    var ok=validQuote(id,q,true), last=ok&&(cached||!validQuote(id,q)), pct=ok?100*(q.price/q.previous-1):null;
     var timed=ok&&q.source.indexOf('Yahoo Finance')===0;
     var dateLabel=ok?q.date.slice(8,10)+'.'+q.date.slice(5,7):'';
     if(timed){
-      dateLabel=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(q.quoteTime));
+      try{dateLabel=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Yekaterinburg',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(q.quoteTime));}catch(e){dateLabel=q.date.slice(8,10)+'.'+q.date.slice(5,7)+' UTC';}
     }
-    var title=ok?q.source+' · '+units[id][1]+' · '+(timed?'котировка '+dateLabel+' (ЕКБ) · биржевые данные с задержкой':'дата наблюдения '+q.date+' · дневные данные, не realtime'):'Нет подтверждённых актуальных данных';
+    var title=ok?q.source+' · '+units[id][1]+' · '+(timed?'котировка '+dateLabel+' (ЕКБ) · биржевые данные с задержкой':'дата наблюдения '+q.date+' · дневные данные, не realtime'):'Нет подтверждённых данных';
+    if(last)title+=' · последнее подтверждённое наблюдение; обновление недоступно или данные устарели';
     ['','_clone'].forEach(function(suffix){
       var el=document.getElementById('t_'+id+suffix);
       if(el){el.textContent=ok?q.price.toFixed(id==='copper'?4:2)+' '+units[id][0]:'Нет данных';el.title=title;}
       var badge=document.getElementById('t_'+id+'_chg'+suffix);
       if(badge){
-        badge.textContent=ok?(pct>0?'▲':pct<0?'▼':'')+Math.abs(pct).toFixed(2)+'% · '+dateLabel:'';
+        badge.textContent=ok?(pct>0?'▲':pct<0?'▼':'')+Math.abs(pct).toFixed(2)+'% · '+dateLabel+(last?' · посл.':''):'';
         badge.className='tick-chg'+(ok&&pct!==0?(pct>0?' tick-up':' tick-down'):'');
         badge.title=title;
       }
     });
   }
-  var updating=false;
+  var updating=false, cacheKey='ata_verified_market_quotes_v1', lastVerified={};
+  function readCache(){
+    try{var data=JSON.parse(localStorage.getItem(cacheKey)||'{}');
+      grades.forEach(function(id){if(validQuote(id,data&&data[id],true))lastVerified[id]=data[id];});
+    }catch(e){}
+  }
+  function saveCache(){
+    try{localStorage.setItem(cacheKey,JSON.stringify(lastVerified));}catch(e){}
+  }
+  function newer(id,a,b){
+    if(!validQuote(id,a,true))return false;
+    if(!validQuote(id,b,true))return true;
+    if(a.date!==b.date)return a.date>b.date;
+    var at=Date.parse(a.quoteTime),bt=Date.parse(b.quoteTime);
+    if(Number.isFinite(at)&&Number.isFinite(bt))return at>bt;
+    return Number.isFinite(at)&&!Number.isFinite(bt);
+  }
   async function readFeed(url){
     var controller=new AbortController(), timer=setTimeout(function(){controller.abort();},10000);
     try{
       var response=await fetch(url,{cache:'no-store',signal:controller.signal});
       if(!response.ok) throw new Error('HTTP '+response.status);
-      return await response.json();
+      var data=await response.json();
+      return data&&typeof data==='object'&&!Array.isArray(data)?data:{};
     }finally{clearTimeout(timer);}
   }
+  readCache();
   async function refreshVerifiedOilTicker(){
     if(updating)return;
     updating=true;
     try{
-      var data={};
-      // raw GitHub serves the latest bot commit, independently of Pages deployment.
-      try{data=await readFeed('https://raw.githubusercontent.com/anvarov-ta-ata/calculator/main/oil-ticker-data.json');}catch(e){}
-      if(!grades.every(function(id){return validQuote(id,data&&data[id]);})){
+      // Render validated previous observations immediately; network failure must not erase them.
+      grades.forEach(function(id){if(validQuote(id,lastVerified[id],true))paint(id,lastVerified[id],true);});
+      var live={};
+      var stamp=Date.now();
+      var urls=['./oil-ticker-data.json?refresh='+stamp,
+        'https://raw.githubusercontent.com/anvarov-ta-ata/calculator/main/oil-ticker-data.json?refresh='+Math.floor(stamp/300000)];
+      await Promise.all(urls.map(async function(url){
         try{
-          var same=await readFeed('./oil-ticker-data.json?refresh='+Date.now());
-          grades.forEach(function(id){if(validQuote(id,same&&same[id])&&(!validQuote(id,data&&data[id])||same[id].date>data[id].date)){if(!data||typeof data!=='object')data={};data[id]=same[id];}});
+          var data=await readFeed(url);
+          grades.forEach(function(id){
+            var q=data[id];
+            if(newer(id,q,live[id]))live[id]=q;
+            if(newer(id,q,lastVerified[id]))lastVerified[id]=q;
+            if(validQuote(id,lastVerified[id],true)){
+              var seen=validQuote(id,live[id],true)&&!newer(id,lastVerified[id],live[id]);
+              paint(id,lastVerified[id],!seen);
+            }
+          });
+          saveCache();
         }catch(e){}
-      }
-      grades.forEach(function(id){paint(id,data&&data[id]);});
+      }));
+      grades.forEach(function(id){
+        var q=lastVerified[id];
+        var seen=validQuote(id,live[id],true)&&!newer(id,q,live[id]);
+        if(!validQuote(id,q,true))delete lastVerified[id];
+        paint(id,lastVerified[id],!seen);
+      });
+      saveCache();
     }finally{updating=false;}
   }
   var legacyFetchTicker=window.fetchTicker;
