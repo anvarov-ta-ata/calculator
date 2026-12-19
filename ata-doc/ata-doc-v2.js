@@ -25,7 +25,7 @@ const spec={
  compress:["Перезапись PDF с объектными потоками без намеренного ухудшения качества. Если размер не уменьшился, будет сообщено об этом.","Rewrites the PDF with object streams without intentional quality loss. Reports if no size reduction is achieved."],
  docx:["Текстовые страницы читаются напрямую, сканы — через OCR. В Word восстанавливаются абзацы, заголовки, приблизительные таблицы и разделение по страницам; изображения и точная верстка не переносятся.","Text pages are read directly, scans through OCR. Word reconstructs paragraphs, headings, approximate tables and page breaks; images and exact layout are not retained."],
  xlsx:["Распознаёт текст и сканы, группирует строки и приблизительные колонки. Проверьте ячейки, особенно числа.","Recognizes text and scans and groups approximate rows and columns. Check cells, especially numbers."],
- ocr_docx:["Принудительное распознавание PDF, JPG, PNG или WebP. Создаёт редактируемый DOCX с приблизительной структурой.","Force OCR on PDF, JPG, PNG or WebP. Creates an editable DOCX with approximate structure."],
+ ocr_docx:["Принудительное распознавание PDF, JPG, PNG или WebP. Для бледных сканов автоматически корректируется контраст. Проверьте числа и границы столбцов в редактируемом DOCX.","Force OCR on PDF, JPG, PNG or WebP. Faint scans receive automatic contrast adjustment. Check numbers and column boundaries in the editable DOCX."],
  ocr_txt:["Распознавание PDF или фото в текстовый файл UTF-8.","Recognize PDF or photo into a UTF-8 text file."]
 };
 function brand(){let i=$("nav_ata_doc_label");if(i)i.innerHTML=en()?"ATA<br>DOC":"ATA<br>ДОКУМЕНТЫ";$("ata_doc_title").textContent=L("ATA ДОКУМЕНТЫ","ATA DOC");}
@@ -109,10 +109,10 @@ function median(a){a=a.filter(n=>Number.isFinite(n)&&n>0).sort((a,b)=>a-b);retur
 function positionRows(words,w,h){
  let lines=[];const normal=median(words.map(x=>x.h)),tol=Math.max(2,normal*.4);
  for(const p of words.filter(p=>p.t.trim()&&[p.x,p.y,p.w,p.h].every(Number.isFinite)).sort((a,b)=>a.y-b.y||a.x-b.x)){
-  let last=lines[lines.length-1],cy=p.y+p.h/2;
-  if(!last||Math.abs(last.cy-cy)>tol){last={cy,items:[]};lines.push(last);}last.items.push(p);
+  let cy=p.y+p.h/2,last=lines.slice(-3).reverse().find(l=>Math.abs(l.cy-cy)<=tol);
+  if(!last||Math.abs(last.cy-cy)>tol){last={cy,items:[]};lines.push(last);}last.cy+=(cy-last.cy)/(last.items.length+1);last.items.push(p);
  }
- const rows=lines.map(line=>{
+ const rows=lines.sort((a,b)=>a.cy-b.cy).map(line=>{
   const parts=line.items.sort((a,b)=>a.x-b.x),hh=median(parts.map(x=>x.h)),cells=[];let end=-Infinity;
   for(const p of parts){let gap=p.x-end;
    if(!cells.length||gap>Math.max(hh*1.35,w*.015)){cells.push({t:p.t,x:p.x,end:p.x+p.w,bold:!!p.bold});}
@@ -139,7 +139,7 @@ function fromOcr(tsv,w,h){
  const words=[];for(const line of String(tsv||"").split(/\r?\n/).slice(1)){
   const a=line.split("\t");if(a.length<12||a[0]!=="5")continue;
   const [x,y,ww,hh]=a.slice(6,10).map(Number);let t=a.slice(11).join("\t").trim();
-  if(t)words.push({t,x,y,w:ww,h:hh});
+  if(t&&ww>0&&hh>0)words.push({t,x,y,w:ww,h:hh});
  }
  return positionRows(words,w,h);
 }
@@ -151,13 +151,22 @@ async function canvasForPhoto(f){
  const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);return c;
  }finally{URL.revokeObjectURL(url);}
 }
+// Stretch low-contrast scans only. Do not binarize fine numeric columns.
+function normalizeScan(c){
+ const ctx=c.getContext('2d'),im=ctx.getImageData(0,0,c.width,c.height),a=im.data,h=new Uint32Array(256);
+ for(let i=0;i<a.length;i+=4)h[(77*a[i]+150*a[i+1]+29*a[i+2])>>8]++;
+ let cut=a.length/400,lo=0,hi=255,n=0;while(lo<255&&(n+=h[lo])<cut)lo++;n=0;while(hi>0&&(n+=h[hi])<cut)hi--;
+ if(hi-lo<24||hi-lo>190)return;
+ for(let i=0;i<a.length;i+=4){let y=(77*a[i]+150*a[i+1]+29*a[i+2])>>8;a[i]=a[i+1]=a[i+2]=(y-lo)*255/(hi-lo);}
+ ctx.putImageData(im,0,0);
+}
 async function structuredExtract(f,force){
  let worker=null,task=null,output=[],ocrCount=0,empty=0,low=0;
  const recognize=async c=>{
   if(++ocrCount>25)fail("Для OCR не более 25 страниц за один раз. Разделите PDF на части.","OCR is limited to 25 pages per run. Split the PDF into parts.");
   if(!worker)worker=await makeOcr();let timer;
   try{
-   const work=worker.recognize(c,{}, {text:true,tsv:true});
+   normalizeScan(c);const work=worker.recognize(c,{}, {text:true,tsv:true});
    const result=await Promise.race([work,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(L("Распознавание страницы заняло слишком много времени.","Page OCR timed out."))),180000);})]);
    const d=result.data,layout=fromOcr(d.tsv,c.width,c.height);
    if(!layout.rows.length&&d.text?.trim())layout.rows=d.text.trim().split(/\r?\n/).filter(Boolean).map((t,i)=>({y:i*20,h:18,cells:[{t,x:0,end:c.width}]}));

@@ -1,7 +1,7 @@
 // ATA Oil & Gas Field Calculator — Service Worker
 // v17: Urals показывается только по прямой котировке, без расчётных подмен,
 //     пропуск POST и /api/, пропуск всех внешних доменов
-const CACHE_NAME = 'ata-calc-v22';
+const CACHE_NAME = 'ata-calc-v23';
 
 // База вычисляется от расположения самого sw.js:
 // на Vercel   -> '/'
@@ -58,7 +58,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(names =>
       Promise.all(
-        names.filter(n => n !== CACHE_NAME).map(n => {
+        names.filter(n => n.startsWith('ata-calc-') && n !== CACHE_NAME).map(n => {
           console.log('[SW] Deleting old cache:', n);
           return caches.delete(n);
         })
@@ -81,7 +81,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   // 3) Свой бэкенд /api/ — только сеть, никогда не кэшируем
-  if (url.pathname.includes('/api/')) return;
+  if (url.pathname.includes('/api/') || url.pathname.endsWith('/oil-ticker-data.json')) return;
 
   // 4) HTML — Network First: свежая версия при наличии сети, кэш офлайн
   const isHTML = req.destination === 'document' ||
