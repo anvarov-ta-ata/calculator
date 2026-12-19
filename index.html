@@ -735,8 +735,77 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" id="nav_ata_simulator_btn" onclick="ataOpenSimulator()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSimulator()}"><span class="nav-label" id="nav_ata_simulator_label">ATA<br>СИМУЛЯТОР</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_insight_btn" onclick="ataOpenInsight()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenInsight()}"><span id="nav_ata_insight_label" class="nav-label">ATA<br>ДИАГНОСТИКА</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_flow_btn" onclick="ataOpenFlow()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenFlow()}"><span id="nav_ata_flow_label" class="nav-label">ATA<br>ЦЕПОЧКИ</span></div>
+        <div class="nav-primary nav-btn" id="nav_ata_optimizer_btn" onclick="ataOpenOptimizer()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenOptimizer()}"><span id="nav_ata_optimizer_label" class="nav-label">ATA<br>ОПТИМИЗАТОР</span></div>
     </div>
 </div><!-- end dash -->
+<style id="ata-optimizer-style">
+#v_ata_optimizer{--opt-blue:#4a90d9;--opt-muted:#a1a1aa;color:var(--text,#eee)}
+body.light-theme #v_ata_optimizer{--opt-muted:#636366;--opt-blue:#1765ad}
+#v_ata_optimizer [hidden]{display:none!important}
+#v_ata_optimizer .opt-title{font:800 1.15rem var(--font-head,system-ui);letter-spacing:1.6px}
+#v_ata_optimizer .opt-card{background:var(--panel2,#1c1c1e);border:1px solid rgba(128,128,128,.25);border-radius:14px;padding:14px;margin:10px 0}
+#v_ata_optimizer .opt-caption{font:.77rem/1.5 system-ui,sans-serif;color:var(--opt-muted);margin:7px 0;overopt-wrap:anywhere}
+#v_ata_optimizer .opt-head{font:700 .78rem/1.5 system-ui,sans-serif;margin:8px 0;color:var(--text,#eee)}
+#v_ata_optimizer input,#v_ata_optimizer select{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid #676773;border-radius:8px;background:var(--bg,#111);color:var(--text,#eee);font:.85rem system-ui,sans-serif;min-height:40px}
+#v_ata_optimizer label{display:flex;flex-direction:column;gap:4px;min-width:0;font:.72rem/1.4 system-ui,sans-serif}
+#v_ata_optimizer .opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;align-items:stretch}
+#v_ata_optimizer .opt-grid>label{align-self:stretch}
+#v_ata_optimizer .opt-grid>label>input{margin-top:auto;flex:0 0 auto}
+#v_ata_optimizer .opt-scroll{overflow:auto}
+#v_ata_optimizer table{width:100%;border-collapse:collapse;font:.76rem/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#v_ata_optimizer td,#v_ata_optimizer th{padding:9px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.23);white-space:nowrap;color:inherit;vertical-align:middle}
+#v_ata_optimizer th:first-child{text-align:left;white-space:normal;min-width:115px}
+#v_ata_optimizer #ata_opt_manual_body td{min-width:90px}
+#v_ata_optimizer #ata_opt_rows td:last-child{white-space:normal;min-width:108px;text-align:left}
+#v_ata_optimizer .opt-warn{color:#ff9f0a!important;font-weight:600}
+#v_ata_optimizer .opt-inrange{color:var(--opt-blue)!important}
+#v_ata_optimizer .opt-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+#v_ata_optimizer .opt-summary>div{background:var(--bg,#111);padding:10px 6px;border:1px solid rgba(128,128,128,.25);border-radius:9px;text-align:center;min-width:0}
+#v_ata_optimizer .opt-summary strong{display:block;color:var(--opt-blue);font:800 1.3rem system-ui,sans-serif}
+#v_ata_optimizer .opt-summary small{display:block;color:var(--opt-muted);font:.67rem/1.3 system-ui,sans-serif;overopt-wrap:anywhere}
+#v_ata_optimizer canvas{display:block;width:100%;height:210px;color:var(--text,#eee)}
+#v_ata_optimizer details{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:10px;margin:10px 0}
+#v_ata_optimizer summary{cursor:pointer;color:var(--opt-blue);font:700 .8rem/1.5 system-ui,sans-serif}
+#v_ata_optimizer details h4{font:700 .75rem system-ui,sans-serif;color:var(--opt-blue);margin:12px 0 3px}
+#v_ata_optimizer details p,#v_ata_optimizer #ata_opt_checks p{font:.77rem/1.55 system-ui,sans-serif;margin:7px 0;overopt-wrap:anywhere}
+#v_ata_optimizer .opt-action{width:100%;margin-top:8px}
+
+#v_ata_optimizer .opt-step{border-left:3px solid var(--opt-blue);padding:10px 12px;margin:9px 0;background:var(--bg,#111);border-radius:8px;overopt-wrap:anywhere}
+#v_ata_optimizer .opt-step h4{margin:0 0 7px;font:700 .88rem/1.35 system-ui;color:var(--opt-blue)}
+#v_ata_optimizer .opt-out{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font:.8rem/1.4 system-ui;padding:5px 0;border-bottom:1px solid rgba(128,128,128,.15)}
+#v_ata_optimizer .opt-out strong{font-variant-numeric:tabular-nums;text-align:right;overopt-wrap:anywhere}
+#v_ata_optimizer .opt-arrow{text-align:center;color:var(--opt-blue);font-size:1.15rem;line-height:1}
+#v_ata_optimizer .opt-check{display:flex;flex-direction:row;align-items:center;gap:10px;padding:5px 0}
+#v_ata_optimizer .opt-check input{width:20px;min-height:20px;flex:none;accent-color:var(--opt-blue)}
+#v_ata_optimizer .opt-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+</style>
+<style>
+#v_ata_optimizer .opt-check{margin-top:12px}
+#v_ata_optimizer .opt-candidate{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:12px;margin:10px 0}
+#v_ata_optimizer .opt-candidate h4{margin:0 0 10px;color:var(--opt-blue)}
+#v_ata_optimizer .opt-good{color:#37a86e}
+#v_ata_optimizer .opt-summary strong{font-size:clamp(.85rem,3.8vw,1.2rem);overflow-wrap:anywhere}
+#v_ata_optimizer .opt-check span{flex:1;min-width:0}
+#v_ata_optimizer .opt-action:disabled{opacity:.45}
+#v_ata_optimizer .opt-scroll th:first-child{min-width:110px}
+</style>
+<div id="v_ata_optimizer" class="view">
+<button id="ata_opt_back" class="back-btn" onclick="nav('dash')">← МЕНЮ</button>
+<div id="ata_opt_title" class="opt-title">ATA ОПТИМИЗАТОР</div>
+<p id="ata_opt_intro" class="opt-caption"></p>
+<div class="opt-card">
+<div class="opt-grid" id="ata_opt_settings"></div>
+<p id="ata_opt_scope" class="opt-caption"></p>
+</div>
+<div class="opt-card" id="ata_opt_cases"></div>
+<button type="button" class="btn btn-outline opt-action" id="ata_opt_add"></button>
+<button type="button" class="btn btn-outline opt-action" id="ata_opt_clear"></button>
+<button type="button" class="btn btn-gold opt-action" id="ata_opt_run"></button>
+<div class="opt-card" id="ata_opt_results" aria-live="polite"></div>
+<button type="button" class="btn btn-outline opt-action" id="ata_opt_share" disabled></button>
+<details><summary id="ata_opt_help_title"></summary><div id="ata_opt_help"></div></details>
+</div>
+
 <style id="ata-flow-style">
 #v_ata_flow{--flow-blue:#4a90d9;--flow-muted:#a1a1aa;color:var(--text,#eee)}
 body.light-theme #v_ata_flow{--flow-muted:#636366;--flow-blue:#1765ad}
@@ -14940,5 +15009,130 @@ $("ata_flow_share").addEventListener("click",()=>{if(report&&!$("ata_flow_share"
 $("lang_toggle_btn")?.addEventListener("click",()=>setTimeout(()=>{brand();if(opened&&$("v_ata_flow").classList.contains("active")){labels();build();}},0));brand();
 if(window.MANUAL)for(const k of ["ru","en"]){let e=k==="en";window.MANUAL[k].push({icon:"🔗",title:e?"ATA FLOW":"ATA ЦЕПОЧКИ",body:e?["Choose one of seven templates: production, ESP energy, pipeline, water injection, workover downtime, intervention effect or energy efficiency.","Enter the independent inputs once. Unrounded results transfer automatically to subsequent steps; blanks never mean zero.","Custom chain lets you select compatible built-in steps; selection is saved locally, inputs are not. Check assumptions of every selected step.","Enter verified limits, rates, efficiencies and tariffs as applicable; outputs are estimates, not operating instructions. Share the summary report via preview."]:["Выберите одну из семи цепочек: добыча, УЭЦН, трубопровод, ППД, КРС, ГТМ, энергоэффективность.","Независимые исходные данные вводятся один раз; результаты передаются дальше без округления; пустые поля не означают ноль.","В своей цепочке выбираются совместимые готовые этапы. Выбор сохраняется локально, исходные данные — нет. Проверьте условия применения каждого этапа.","Используйте подтверждённые исходные данные, КПД и тарифы. Результаты — расчётные оценки, а не управляющие команды. Отчёт можно отправить через предпросмотр."]});}
 
+})();
+</script>
+
+<script id="ata-optimizer-2026">
+(function(){
+"use strict";
+const $=id=>document.getElementById(id),en=()=>typeof appLang!=="undefined"&&appLang==="en",L=(r,e)=>en()?e:r;
+const T=[
+["esp","УЭЦН","ESP","т","t","добыча нефти","oil production"],
+["rod","ШГН","Rod pump","т","t","добыча нефти","oil production"],
+["oil","Добыча нефти","Oil production","т","t","добыча нефти","oil production"],
+["energy","Энергопотребление","Energy use","м³","m³","объём жидкости","liquid volume"],
+["injection","ППД","Water injection","м³","m³","объём закачки","injected volume"],
+["chem","Химизация","Chemical treatment","м³","m³","объём обработанной жидкости","treated liquid volume"],
+["pipe","Трубопровод","Pipeline","м³","m³","объём перекачки","transported volume"],
+["economics","Экономика","Economics","т","t","добыча нефти","oil production"]
+];
+let selected="esp",objective="net",settings={},cases=[],opened=false,report="",calculated=false;
+const blank=(name="")=>({name,q:"",e:"",opex:"",capex:"",ok:false});
+function reset(){settings={days:"",tariff:"",value:"",minQ:"",maxE:""};cases=[blank(),blank(),blank()];report="";calculated=false;}
+reset();
+const num=s=>{if(typeof s!=="string"||!s.trim())return null;let n=Number(s.trim().replace(",","."));return Number.isFinite(n)&&Math.abs(n)<=1e12?n:null;};
+const nonneg=n=>n!==null&&n>=0,positive=n=>n!==null&&n>0;
+function evaluate(raw,rows,goal){
+ const p={};for(const k of ["days","tariff","value","minQ","maxE"])p[k]=num(raw[k]);
+ if(!(positive(p.days)&&p.days<=36500&&nonneg(p.tariff)&&nonneg(p.value)&&positive(p.minQ)&&nonneg(p.maxE)))return {error:true};
+ const out=rows.map((r,i)=>{
+  const q=num(r.q),e=num(r.e),o=num(r.opex),cap=i===0?0:num(r.capex);
+  if(![q,e,o,cap].every(nonneg))return {i,status:"incomplete"};
+  const ec=e*p.tariff*p.days,cost=ec+o*p.days+cap,net=q*p.value*p.days-cost,intensity=q>0?e/q:null;
+  if(![ec,cost,net,q*p.days,e*p.days].every(Number.isFinite)||intensity!==null&&!Number.isFinite(intensity))return {i,status:"incomplete"};
+  const reasons=[];if(q<p.minQ)reasons.push("output");if(e>p.maxE)reasons.push("energy");if(!r.ok)reasons.push("unconfirmed");
+  return {i,q,e,o,cap,ec,cost,net,intensity,status:reasons.length?"excluded":"eligible",reasons};
+ });
+ const eligible=out.filter(r=>r.status==="eligible");
+ const metric=r=>goal==="cost"?r.cost:goal==="energy"?r.intensity:-r.net;
+ eligible.sort((a,b)=>metric(a)-metric(b)||a.i-b.i);
+ let winners=eligible.length?eligible.filter(r=>Math.abs(metric(r)-metric(eligible[0]))<=1e-10*Math.max(1,Math.abs(metric(eligible[0])))):[];
+ return {p,out,eligible,winners};
+}
+const el=(tag,txt,parent,cls)=>{let x=document.createElement(tag);if(txt!=null)x.textContent=txt;if(cls)x.className=cls;if(parent)parent.appendChild(x);return x;};
+const fmt=v=>v==null?"—":Number(v.toPrecision(9)).toLocaleString(en()?"en-US":"ru-RU",{maximumSignificantDigits:9});
+const tpl=()=>T.find(t=>t[0]===selected),unit=()=>L(tpl()[3],tpl()[4]),output=()=>L(tpl()[5],tpl()[6]);
+const title=()=>L("ATA ОПТИМИЗАТОР","ATA OPTIMIZER");
+const caseName=i=>i===0?L("Текущий режим","Baseline"):cases[i].name.trim()||L("Вариант ","Option ")+i;
+const goals=[["net","Максимальный эффект","Maximum contribution"],["cost","Минимум суммарных затрат","Minimum total cost"],["energy","Минимум удельной энергии","Minimum energy intensity"]];
+function brand(){ $("nav_ata_optimizer_label").innerHTML=en()?"ATA<br>OPTIMIZER":"ATA<br>ОПТИМИЗАТОР";$("ata_opt_title").textContent=title();}
+function dirty(){calculated=false;report="";$("ata_opt_share").disabled=true;$("ata_opt_results").textContent=L("Результат появится после расчёта.","Results appear after calculation.");}
+function field(parent,caption,value,change,type="number"){
+ const label=el("label",caption,parent),input=el("input",null,label);input.type=type==="number"?"text":type; if(type==="number")input.inputMode="decimal";input.value=value??"";if(type==="text")input.maxLength=80;
+ input.addEventListener("input",()=>{change(input.value);dirty();});return input;
+}
+function select(parent,caption,options,val,change){
+ const label=el("label",caption,parent),s=el("select",null,label);for(const op of options){const a=el("option",L(op[1],op[2]),s);a.value=op[0];}s.value=val;s.addEventListener("change",()=>change(s.value));
+}
+function labels(){
+ brand();
+ const d={back:["← МЕНЮ","← MENU"],intro:["Сравнение технологических вариантов по результату, затратам и энергии","Compare operating alternatives by output, cost and energy"],add:["Добавить вариант","Add option"],clear:["Очистить данные","Clear data"],run:["Сравнить варианты","Compare options"],share:["Отправить отчёт","Share report"],help_title:["ⓘ Как работает оптимизатор","ⓘ How the optimizer works"]};
+ for(const k in d)$("ata_opt_"+k).textContent=L(...d[k]);
+ $("ata_opt_scope").textContent=L("Вводите сопоставимые среднесуточные показатели: один объект, одинаковый состав затрат и условия. Для ППД, химизации и перекачки задайте ценность единицы услуги или 0; качество и другие ограничения проверяются инженером.","Enter comparable daily averages: same asset, cost scope and conditions. For injection, treatment and transport enter value per unit of service or zero; quality and other constraints must be checked by the engineer.");
+ const a=$("ata_opt_help");a.replaceChildren();
+ for(const x of help())el("p",x,a,"opt-caption");
+}
+function help(){return [
+ L("Сравниваются только введённые варианты. Частота, давление, дозировка и другие управляющие параметры автоматически не подбираются.","Only entered alternatives are compared. Frequency, pressure, dosage or other operating setpoints are not generated."),
+ L("Затраты за период: C = (E × T + O) × D + K. Эффект: R = Q × V × D − C. Удельная энергия: E / Q. Изменение эффекта = Rвариант − Rтекущий.","Period cost: C = (E × T + O) × D + K. Contribution: R = Q × V × D − C. Energy intensity: E / Q. Incremental contribution = Roption − Rbaseline."),
+ L("Q — среднесуточный объём результата, E — суточная энергия, T — тариф, O — прочие суточные затраты (без энергии), D — дни, K — разовые затраты, V — ценность единицы результата до перечисленных затрат.","Q = average daily output, E = daily energy, T = tariff, O = other daily costs (excluding energy), D = days, K = one-time cost, V = value per unit before listed costs."),
+ L("Не учитываются дисконтирование, налоги и изменения режима во времени. Это простая оценка за одинаковый период. Не вводите затраты дважды. При нулевой ценности услуги показатель эффекта равен отрицательным затратам.","Discounting, taxes and changing operation over time are not modelled. This is a simple same-period estimate. Do not double-count costs. At zero service value, contribution equals negative cost."),
+ L("Минимальный результат и максимальная энергия задаются пользователем. Подтверждение прочих технологических ограничений требуется для включения варианта в ранжирование. Это не проверка исправности или безопасности оборудования. Удельная энергия сопоставима только при одинаковом объёме учёта и сопоставимых условиях.","Minimum output and maximum energy are user-defined. Other technical constraints must be checked before an option is ranked. This does not verify equipment safety or fitness. Energy intensity is comparable only with matching measurement boundaries and comparable conditions.")
+];}
+function build(){
+ labels();
+ const a=$("ata_opt_settings");a.replaceChildren();
+ select(a,L("Направление","Area"),T,selected,v=>{if(v===selected)return;if(cases.some(r=>r.q||r.e||r.opex||r.capex||r.name||r.ok)||Object.values(settings).some(Boolean)){if(!confirm(L("Сменить направление и очистить введённые данные?","Change area and clear entered data?"))){build();return;}}selected=v;reset();build();dirty();});
+ select(a,L("Цель сравнения","Comparison objective"),goals,objective,v=>{objective=v;dirty();});
+ const ss=[
+ ["days",L("Период (сут)","Period (days)")],["tariff",L("Тариф (₽/кВт·ч)","Tariff (RUB/kWh)")],["value",L("Ценность результата до затрат (₽/","Output value before costs (RUB/")+unit()+")"],["minQ",L("Минимальный результат (","Minimum output (")+unit()+L("/сут)","/d)")],["maxE",L("Максимум энергии (кВт·ч/сут)","Maximum energy (kWh/d)")]];
+ for(const [k,l] of ss)field(a,l,settings[k],v=>settings[k]=v);
+ const c=$("ata_opt_cases");c.replaceChildren();el("div",L("Сопоставляемые варианты","Alternatives"),c,"opt-head");
+ for(let i=0;i<cases.length;i++){
+  const r=cases[i],card=el("div",null,c,"opt-candidate");el("h4",caseName(i),card);const g=el("div",null,card,"opt-grid");
+  if(i)field(g,L("Название или режим","Name or operating mode"),r.name,v=>r.name=v,"text");
+  field(g,output()+" ("+unit()+L("/сут)","/d)"),r.q,v=>r.q=v);
+  field(g,L("Энергия (кВт·ч/сут)","Energy (kWh/d)"),r.e,v=>r.e=v);
+  field(g,L("Прочие затраты (₽/сут)","Other costs (RUB/d)"),r.opex,v=>r.opex=v);
+  if(i)field(g,L("Разовые затраты (₽)","One-time cost (RUB)"),r.capex,v=>r.capex=v);
+  const check=el("label",null,card,"opt-check"),inp=el("input",null,check);inp.type="checkbox";inp.checked=r.ok;inp.addEventListener("change",()=>{r.ok=inp.checked;dirty();});el("span",L("Прочие технологические ограничения проверены инженером","Other technical constraints checked by engineer"),check);
+  if(i&&cases.length>2){const b=el("button",L("Удалить вариант","Remove option"),card,"btn btn-outline opt-action");b.type="button";b.addEventListener("click",()=>{cases.splice(i,1);build();dirty();});}
+ }
+ $("ata_opt_add").disabled=cases.length>=7;
+}
+const status=r=>r.status==="incomplete"?L("Не заполнено / ошибка данных","Incomplete / invalid"):r.status==="eligible"?L("В сравнении","Included"):r.reasons.map(x=>x==="output"?L("Ниже минимума","Below minimum"):x==="energy"?L("Выше лимита энергии","Above energy limit"):L("Ограничения не подтверждены","Constraints unconfirmed")).join("; ");
+function result(){
+ const box=$("ata_opt_results");box.replaceChildren();report="";$("ata_opt_share").disabled=true;
+ const r=evaluate(settings,cases,objective);calculated=true;
+ if(r.error){el("p",L("Заполните все общие поля: период и минимальный результат больше нуля; тариф, ценность и лимит энергии неотрицательны. Ноль вводится явно.","Complete all common fields: period and minimum output must be positive; tariff, value and energy limit non-negative. Enter zero explicitly."),box,"opt-warn");return;}
+ if(r.out[0].status==="incomplete"){el("p",L("Сначала заполните текущий режим. Пустое поле не считается нулём.","Complete the baseline first. Blank is not zero."),box,"opt-warn");return;}
+ const base=r.out[0],w=r.winners, goal=goals.find(g=>g[0]===objective);
+ el("h4",L("Результаты сравнения","Comparison results"),box);
+ const summary=el("div",null,box,"opt-summary");
+ const kv=(v,t)=>{const a=el("div",null,summary);el("strong",v,a);el("small",t,a);};
+ kv(r.eligible.length+"/"+cases.length,L("Варианты в сравнении","Options included"));
+ kv(w.length?w.map(a=>caseName(a.i)).join(" / "):"—",L("Лучший по выбранной цели","Best for selected objective"));
+ if(w.length===1){const a=w[0];kv(fmt(a.net-base.net)+" ₽",L("Изменение эффекта за период","Change in period contribution"));kv(fmt((base.e-a.e)*r.p.days)+" "+L("кВт·ч","kWh"),L("Экономия энергии за период","Period energy saving"));}
+ el("p",w.length?L("Лучший только среди введённых и включённых вариантов, по выбранной цели.","Best only among the entered and included options, for the selected objective."):L("Нет вариантов, удовлетворяющих заданным ограничениям.","No option meets the specified constraints."),box,"opt-caption");
+ const scroll=el("div",null,box,"opt-scroll"),table=el("table",null,scroll),tr=el("tr",null,el("thead",null,table));
+ const heads=[L("Вариант","Option"),L("Результат","Output")+" "+unit()+L("/сут","/d"),L("Энергия","Energy")+" "+L("кВт·ч/сут","kWh/d"),L("Уд. энергия","Energy intensity")+" "+L("кВт·ч/","kWh/")+unit(),L("Затраты за период, ₽","Period cost, RUB"),L("Эффект за период, ₽","Period contribution, RUB"),L("Δ эффекта, ₽","Δ contribution, RUB"),L("Статус","Status")];
+ for(const x of heads)el("th",x,tr);const body=el("tbody",null,table);
+ const lines=[title(),L(tpl()[1],tpl()[2]),L("Цель: ","Objective: ")+L(goal[1],goal[2]),L("Период: ","Period: ")+fmt(r.p.days),L("Тариф: ","Tariff: ")+fmt(r.p.tariff),L("Ценность единицы результата: ","Unit output value: ")+fmt(r.p.value),L("Минимальный результат: ","Minimum output: ")+fmt(r.p.minQ)+" "+unit()+L("/сут","/d"),L("Максимальная энергия: ","Maximum energy: ")+fmt(r.p.maxE)+" "+L("кВт·ч/сут","kWh/d"),L("Лучший: ","Best: ")+(w.length?w.map(a=>caseName(a.i)).join(" / "):"—")];
+ for(const a of r.out){
+  const row=el("tr",null,body);if(w.includes(a))row.className="opt-good";
+  const values=[caseName(a.i),fmt(a.q),fmt(a.e),fmt(a.intensity),fmt(a.cost),fmt(a.net),fmt(a.net==null?null:a.net-base.net),status(a)];
+  for(const x of values)el("td",x,row);
+  lines.push("",...values.map((x,i)=>heads[i]+": "+x));
+  if(a.status!=="incomplete")lines.push(L("Прочие суточные затраты: ","Other daily cost: ")+fmt(a.o)+" ₽",L("Разовые затраты: ","One-time cost: ")+fmt(a.cap)+" ₽");
+ }
+ lines.push("",...help());report=lines.join("\n");$("ata_opt_share").disabled=false;
+}
+window.ataOpenOptimizer=()=>{opened=true;nav("v_ata_optimizer");build();if(calculated)result();else dirty();};
+$("ata_opt_add").addEventListener("click",()=>{if(cases.length>=7)return;cases.push(blank());build();dirty();});
+$("ata_opt_clear").addEventListener("click",()=>{if(confirm(L("Очистить все введённые данные?","Clear all entered data?"))){reset();build();dirty();}});
+$("ata_opt_run").addEventListener("click",result);
+$("ata_opt_share").addEventListener("click",()=>{if(report&&window.ataShareData)window.ataShareData({title:title(),text:report});});
+$("lang_toggle_btn")?.addEventListener("click",()=>setTimeout(()=>{brand();if(opened&&$("v_ata_optimizer").classList.contains("active")){build();if(calculated)result();else dirty();}},0));brand();
+if(window.MANUAL)for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k].push({icon:"📊",title:eng?"ATA OPTIMIZER":"ATA ОПТИМИЗАТОР",body:eng?["Select an area and objective. Enter comparable daily readings, cost assumptions, period, minimum output and maximum energy.","Enter the baseline and up to six alternatives. Confirm other engineering constraints for each option to be ranked.","Compare period costs, contribution versus baseline and energy per unit of output. The best is selected only among eligible entered options; no operating setpoints are generated.","Calculations are local and use user inputs, not live forecasts. Share results through the existing report preview."]:["Выберите направление и цель. Введите сопоставимые суточные показатели, затраты, период, минимум результата и максимум энергии.","Заполните текущий режим и до шести вариантов. Подтвердите проверку прочих технологических ограничений для каждого варианта, включаемого в ранжирование.","Сравните затраты, эффект относительно текущего режима и энергию на единицу результата. Лучший выбирается только среди введённых допустимых по заданным критериям вариантов; уставки не назначаются.","Расчёты выполняются локально на введённых данных, без прогнозов. Отчёт отправляется через существующий предпросмотр."]});}
 })();
 </script>
