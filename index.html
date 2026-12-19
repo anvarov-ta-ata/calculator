@@ -739,8 +739,53 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" id="nav_ata_doc_btn" onclick="ataOpenDoc()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenDoc()}"><span id="nav_ata_doc_label" class="nav-label">ATA<br>ДОКУМЕНТЫ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_batch_btn" onclick="ataOpenBatch()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenBatch()}"><span id="nav_ata_batch_label" class="nav-label">ATA<br>ПАКЕТНЫЕ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_data_btn" onclick="ataOpenData()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenData()}"><span id="nav_ata_data_label" class="nav-label">ATA<br>АНАЛИТИКА</span></div>
+        <div class="nav-primary nav-btn" id="nav_ata_report_btn" onclick="ataOpenReport()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenReport()}"><span id="nav_ata_report_label" class="nav-label">ATA<br>ОТЧЁТЫ</span></div>
     </div>
 </div><!-- end dash -->
+<style id="ata-report-style">
+#nav_ata_report_label{white-space:pre-line}
+#v_ata_report{--ar-blue:#4a90d9;--ar-warn:#ff9f0a;color:var(--text,#eee)}
+body.light-theme #v_ata_report{--ar-blue:#1765ad;--ar-warn:#a35400}
+#v_ata_report [hidden]{display:none!important}
+#v_ata_report .ar_title{font:800 1.15rem var(--font-head,system-ui);letter-spacing:1.6px}
+#v_ata_report .ar_card,#v_ata_report .ar_row{border:1px solid var(--border,#555);border-radius:12px;padding:12px;margin:12px 0;background:var(--panel2,#1c1c1e)}
+#v_ata_report .ar_grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+#v_ata_report label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0;font:500 .78rem/1.35 system-ui,sans-serif}
+#v_ata_report input,#v_ata_report select,#v_ata_report textarea{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:1px solid var(--border,#666);border-radius:9px;color:inherit;background:var(--bg,#191919);margin:0}
+#v_ata_report textarea{resize:vertical}
+#v_ata_report .ar_rowhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+#v_ata_report .ar_small{width:auto;margin:0;padding:7px 10px;font-size:.7rem}
+#v_ata_report .ar_scroll{overflow-x:auto;max-width:100%}
+#v_ata_report table{width:100%;border-collapse:collapse;font:400 .78rem/1.35 system-ui,sans-serif}
+#v_ata_report th,#v_ata_report td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border,#555);overflow-wrap:anywhere}
+#v_ata_report th{color:var(--ar-blue)}
+#v_ata_report details{padding:10px;border:1px solid var(--border,#555);border-radius:10px;margin:12px 0}
+#v_ata_report summary,#v_ata_report details h4{color:var(--ar-blue);font-weight:700;cursor:pointer}
+#v_ata_report p{font-size:.82rem;line-height:1.5}
+#v_ata_report #ar_status,#v_ata_report #ar_file_status{color:var(--ar-warn);overflow-wrap:anywhere}
+@media(max-width:350px){#v_ata_report .ar_grid{grid-template-columns:1fr}}
+</style>
+<div id="v_ata_report" class="view">
+<button id="ar_back" class="back-btn" onclick="nav('dash')">← МЕНЮ</button>
+<div id="ar_title" class="ar_title">ATA ОТЧЁТЫ</div><p id="ar_intro"></p>
+<details><summary id="ar_help_title">ⓘ Пояснение к отчётам</summary><div id="ar_help"></div></details>
+<div class="ar_card ar_grid">
+<label><span id="ar_period_label">Период</span><select id="ar_period"><option id="ar_daily" value="daily">Сутки (24 ч)</option><option id="ar_shift" value="shift">Смена</option></select></label>
+<label><span id="ar_hours_label">Длительность, ч</span><input id="ar_hours" type="number" step="any" min="1" max="24" value="24"></label>
+<label><span id="ar_date_label">Дата начала</span><input id="ar_date" type="date"></label>
+<label><span id="ar_time_label">Время начала</span><input id="ar_time" type="time"></label>
+<label><span id="ar_area_label">Месторождение / подразделение</span><input id="ar_area" type="text"></label>
+<label><span id="ar_author_label">Составитель</span><input id="ar_author" type="text"></label>
+</div>
+<div class="ar_card"><label><span id="ar_mode_label">Источник данных</span><select id="ar_mode"><option id="ar_man_opt" value="manual">Ручной ввод</option><option id="ar_imp_opt" value="import">Импорт XLSX / CSV</option></select></label>
+<div id="ar_manual"><div id="ar_manual_rows"></div><button id="ar_add" class="btn btn-outline" type="button">+ Объект</button></div>
+<div id="ar_import" hidden><button id="ar_template" class="btn btn-outline" type="button">Скачать шаблон XLSX</button><input id="ar_file" type="file" accept=".xlsx,.csv"><p id="ar_file_status" role="status"></p><label><span id="ar_sheet_label">Лист</span><select id="ar_sheet"></select></label><div id="ar_mapping" class="ar_grid"></div></div>
+<label><span id="ar_note_label">Примечание к отчёту</span><textarea id="ar_note" rows="3"></textarea></label>
+</div>
+<button id="ar_run" class="btn btn-gold" type="button">СФОРМИРОВАТЬ ОТЧЁТ</button><p id="ar_status" role="status"></p>
+<div id="ar_output" class="ar_card" hidden><div id="ar_summary" class="ar_scroll"></div><div id="ar_issues" class="ar_scroll"></div><button id="ar_export" class="btn btn-outline" type="button">Скачать отчёт XLSX</button></div>
+</div>
+
 <style id="ata-data-style">
 #v_ata_data{--ad-blue:#4a90d9;--ad-warn:#ff6961;--ad-diff:#ff9f0a;color:var(--text,#eee)}
 body.light-theme #v_ata_data{--ad-blue:#1765ad;--ad-warn:#b71c1c;--ad-diff:#a35400}
@@ -15276,3 +15321,5 @@ if(window.MANUAL)for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k]
 <script src="./ata-batch-v1.js?help=20261219" defer></script>
 
 <script src="./ata-data-v1.js" defer></script>
+
+<script src="./ata-report-v1.js" defer></script>
