@@ -743,8 +743,47 @@ function ataSafeFilename(value){
         <div class="nav-primary nav-btn" id="nav_ata_forecast_btn" onclick="ataOpenSuite('forecast')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('forecast')}"><span id="nav_ata_forecast_label" class="nav-label">ATA<br>ПРОГНОЗ</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_builder_btn" onclick="ataOpenSuite('builder')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenSuite('builder')}"><span id="nav_ata_builder_label" class="nav-label">ATA<br>КОНСТРУКТОР</span></div>
         <div class="nav-primary nav-btn" id="nav_ata_dashboard_btn" onclick="ataOpenBI()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenBI()}"><span id="nav_ata_dashboard_label" class="nav-label">ATA<br>ДАШБОРД</span></div>
+        <div class="nav-primary nav-btn" id="nav_ata_control_btn" onclick="ataOpenControl()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ataOpenControl()}"><span id="nav_ata_control_label" class="nav-label">ATA<br>КОНТРОЛЬ</span></div>
     </div>
 </div><!-- end dash -->
+<style id="ata-control-style">
+#v_ata_control{--ctl-bg:#131d2b;--ctl-card:#1c2939;--ctl-border:#34475b;--ctl-text:#e3edf8;--ctl-accent:#71b7ec;color:var(--ctl-text)}
+body.light-theme #v_ata_control{--ctl-bg:#f0f4f8;--ctl-card:#fff;--ctl-border:#cad6e2;--ctl-text:#263952;--ctl-accent:#1c69a7}
+#v_ata_control [hidden]{display:none!important}
+#v_ata_control h2{color:inherit;font:800 1.15rem/1.3 system-ui;letter-spacing:1.6px;margin:12px 0}
+#v_ata_control h3{font:700 .95rem/1.4 system-ui;margin:12px 0 8px;overflow-wrap:anywhere}
+#v_ata_control summary,#v_ata_control h4,#ctl_status{color:var(--ctl-accent);font-weight:700}
+#v_ata_control p{font:400 .8rem/1.55 system-ui;overflow-wrap:anywhere}
+#v_ata_control details,#v_ata_control .ctl_card,#v_ata_control .ctl_rule{border:1px solid var(--ctl-border);border-radius:12px;padding:13px;margin:12px 0;background:var(--ctl-card);min-width:0}
+#v_ata_control .ctl_fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;align-items:end;margin:10px 0}
+#v_ata_control label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0;font:500 .78rem/1.35 system-ui}
+#v_ata_control input,#v_ata_control select{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:1px solid var(--ctl-border);border-radius:7px;background:var(--ctl-bg);color:var(--ctl-text);margin:0}
+#v_ata_control .ctl_actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#v_ata_control .ctl_small{width:auto;margin:4px 2px;padding:8px 11px;font-size:.73rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#v_ata_control .ctl_kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#v_ata_control .ctl_kpi{min-width:0;border:1px solid currentColor;background:var(--ctl-card);border-radius:12px;padding:12px 6px;display:flex;align-items:flex-start;flex-direction:column;gap:5px;text-align:left;cursor:pointer}
+#v_ata_control .ctl_kpi[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
+#v_ata_control .ctl_kpi strong{font:800 clamp(1.35rem,4vw,2.4rem)/1.1 system-ui}
+#v_ata_control .ctl_kpi span{font:600 .75rem/1.35 system-ui;overflow-wrap:anywhere}
+#v_ata_control .ctl_ok{color:#55c59b}#v_ata_control .ctl_unknown{color:#a7b3c4}#v_ata_control .ctl_warn{color:#f2ba63}#v_ata_control .ctl_crit{color:#ff8585}
+body.light-theme #v_ata_control .ctl_ok{color:#16764e}body.light-theme #v_ata_control .ctl_unknown{color:#50647a}body.light-theme #v_ata_control .ctl_warn{color:#895400}body.light-theme #v_ata_control .ctl_crit{color:#af293b}
+#v_ata_control .ctl_bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--ctl-border)}
+#v_ata_control .ctl_bar span{background:currentColor}#v_ata_control .ctl_badge{font-weight:700;white-space:normal}
+#v_ata_control .ctl_scroll{overflow-x:auto;max-width:100%}
+#v_ata_control table{width:100%;border-collapse:collapse;font:400 .78rem/1.4 system-ui}
+#v_ata_control th,#v_ata_control td{text-align:left;padding:9px;border-bottom:1px solid var(--ctl-border);min-width:70px;overflow-wrap:anywhere}
+#v_ata_control th{color:var(--ctl-accent)}
+@media(max-width:700px){#v_ata_control .ctl_kpis,#v_ata_control .ctl_fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){#v_ata_control .ctl_fields{grid-template-columns:1fr}}
+</style>
+<div id="v_ata_control" class="view">
+<button id="ctl_back" class="back-btn">← МЕНЮ</button><h2 id="ctl_title">ATA КОНТРОЛЬ</h2>
+<p id="ctl_intro">Цифровой ситуационный центр · анализ загруженных данных</p>
+<details><summary id="ctl_help_label">ⓘ Руководство по модулю</summary><div id="ctl_help"></div></details>
+<div class="ctl_card"><div class="ctl_fields"><label><span id="ctl_file_label">Таблица XLSX / CSV</span><input id="ctl_file" type="file" accept=".xlsx,.csv"></label><label><span id="ctl_sheet_label">Лист</span><select id="ctl_sheet"></select></label></div><p id="ctl_source"></p><button id="ctl_clear" class="btn btn-outline ctl_small" type="button">Очистить данные</button></div>
+<p id="ctl_status" role="status"></p>
+<div id="ctl_setup" class="ctl_card" hidden><div id="ctl_rules"></div><div class="ctl_actions"><button id="ctl_add" class="btn btn-outline ctl_small" type="button">+ Правило</button><button id="ctl_check" class="btn btn-gold ctl_small" type="button">Проверить</button></div></div>
+<div id="ctl_result" hidden></div></div>
 <style id="ata-bi-style">
 #v_ata_bi{--bi-bg:#131d2b;--bi-card:#1c2939;--bi-border:#34475b;--bi-text:#e3edf8;--bi-accent:#71b7ec;--bi-muted:#a4b7ca;color:var(--bi-text)}
 body.light-theme #v_ata_bi{--bi-bg:#f0f4f8;--bi-card:#fff;--bi-border:#cad6e2;--bi-text:#263952;--bi-accent:#1c69a7;--bi-muted:#50677f}
@@ -15452,3 +15491,4 @@ if(window.MANUAL)for(const k of ["ru","en"]){const eng=k==="en";window.MANUAL[k]
 <script src="./ata-suite-v1.js?rev=20261219-consolidated" defer></script>
 
 <script src="./ata-dashboard-v2.js" defer></script>
+<script src="./ata-control-v1.js" defer></script>
