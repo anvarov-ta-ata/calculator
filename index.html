@@ -4404,7 +4404,7 @@ function simVSD(){
 function simNKT(){
   var d1=parseFloat(document.getElementById("twin_nkt1").value),d2=parseFloat(document.getElementById("twin_nkt2").value),L=parseFloat(document.getElementById("twin_nkt_depth").value),res=document.getElementById("twin_nkt_result"),Qbase=twinModel?twinModel.q_base:0;
   if(![d1,d2,L,Qbase].every(v=>Number.isFinite(v)&&v>0)){res.style.display="block";res.innerHTML='<div style="color:var(--red);font-size:0.75rem;">Укажите положительные диаметры, длину и базовый дебит.</div>';return;}
-  var fw=twinModel&&Number.isFinite(twinModel.h2o_base)&&twinModel.h2o_base>=0?Math.min(1,twinModel.h2o_base/100):0.5;
+  var fw=twinModel&&Number.isFinite(twinModel.h2o_base)&&twinModel.h2o_base>=0&&twinModel.h2o_base<=100?twinModel.h2o_base/100:0.5;
   const gas=document.getElementById("twin_nkt_gf"),gf=Number(gas.value);
   if(gas.validity?.badInput||!Number.isFinite(gf)||gf<0){res.style.display="block";res.textContent="Проверьте ГФ";return;}
   var rho=860*(1-fw)+1050*fw;
@@ -4415,16 +4415,19 @@ function simNKT(){
   var l1=frictionFactor(Re1,d1/1000),l2=frictionFactor(Re2,d2/1000);
   var dP1=l1*(L/(d1/1000))*(rho*v1*v1/2)/101325,dP2=l2*(L/(d2/1000))*(rho*v2*v2/2)/101325,dPs=dP1-dP2;
   const kpr=twinModel.kpr,validK=Number.isFinite(kpr)&&kpr>0;
-  const Qnew=validK?Math.max(0,Qbase+dPs*kpr):null,dQ=validK?Qnew-Qbase:null;
+  const Qnew=validK?Qbase+dPs*kpr:null,dQ=validK?Qnew-Qbase:null;
+  const iprLimit=validK&&twinModel.ppl>0?kpr*twinModel.ppl:null;
   if(![Re1,Re2,dP1,dP2,dPs,Qnew??0].every(Number.isFinite)){res.style.display="block";res.textContent="Проверьте диапазон данных";return;}
   var warn="";
   if(v2>3.5)warn='<div style="background:#1A0808;border:1px solid var(--red);border-radius:8px;padding:8px 10px;font-size:0.72rem;color:var(--red);margin-top:8px;">⚠️ Скорость '+v2.toFixed(2)+' м/с — повышенный эрозионный износ НКТ</div>';
   else if(v2<0.4)warn='<div style="background:#1A1508;border:1px solid #C8A840;border-radius:8px;padding:8px 10px;font-size:0.72rem;color:#C8A840;margin-top:8px;">⚠️ Скорость '+v2.toFixed(2)+' м/с — риск парафино- и солеотложений</div>';
   var clr=d2===d1?"var(--text2)":d2>d1?"#2ACA7A":"var(--red)",arr=d2>d1?"▲":"▼";
   var rows=[["Плотность жидкости",rho.toFixed(0)+" кг/м³ (H₂O "+Math.round(fw*100)+"%)","var(--text2)",""],["Вязкость смеси",(mu*1000).toFixed(2)+" мПа·с","var(--text2)",""],["Re₁ / Re₂",Math.round(Re1)+" / "+Math.round(Re2),"var(--text2)",""],["λ₁ / λ₂",l1.toFixed(4)+" / "+l2.toFixed(4),"var(--text2)",""],["Скорость v₁",v1.toFixed(2)+" м/с","var(--text1)",""],["Скорость v₂",v2.toFixed(2)+" м/с",clr,""],["Потери ΔP₁",dP1.toFixed(3)+" атм","var(--text2)",""],["Потери ΔP₂",dP2.toFixed(3)+" атм",clr,""],["Экономия ΔP",dPs.toFixed(3)+" атм",dPs>0?"#2ACA7A":"var(--red)",dPs>0?"▲":"▼"]];
+  if(twinModel.h2o_base==null||twinModel.h2o_base<0||twinModel.h2o_base>100)warn+="<div>Обводнённость не задана или вне диапазона. Принято 50%.</div>";
   if(gf>0)warn+="<div>Только жидкость: без PVT нельзя определить долю газа в НКТ. Прогноз Q не рассчитан.</div>";
   else if(validK&&twinModel.ppl>0&&Qbase>kpr*twinModel.ppl)warn+="<div>Q выше Кпр × Рпл. Уточните данные для прогноза.</div>";
   else if(!validK)warn+=appLang==="ru"?"<div>Прогноз Q недоступен: укажите Кпр через «Редактировать».</div>":"<div>Enter productivity index via Edit to estimate flow.</div>";
+  else if(Qnew<0||iprLimit!==null&&Qnew>iprLimit)warn+=appLang==="ru"?"<div>Оценка дебита вне диапазона модели притока. Прогноз Q не показан.</div>":"<div>Estimated flow lies outside the inflow model range. Forecast unavailable.</div>";
   else rows.push(["Q прогноз (оценка)",Qnew.toFixed(1)+" м³/сут",clr,dQ===0?"0":arr+(dQ>0?"+":"")+dQ.toFixed(1)]);
   res.style.display="block";
   res.innerHTML='<div style="font-family:var(--font-head);font-size:0.68rem;color:#8E8E93;letter-spacing:1px;margin-bottom:8px;">ПРОГНОЗ: d='+d1+'мм → d='+d2+'мм | L='+L+'м | ρ='+rho.toFixed(0)+'кг/м³</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">'+rows.map(function(r){return'<div style="background:#2C2C2E;border:none;border-radius:8px;padding:8px 10px;"><div style="font-size:0.62rem;color:#8E8E93;">'+r[0]+'</div><div style="font-size:0.9rem;font-weight:700;color:'+r[2]+';">'+r[1]+'</div>'+(r[3]?'<div style="font-size:0.65rem;color:'+r[2]+';">'+r[3]+'</div>':'')+'</div>';}).join("")+"</div>"+warn;
