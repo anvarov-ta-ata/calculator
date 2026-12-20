@@ -110,3 +110,4 @@ assert.deepEqual(inventory.filter(x=>!x.numeric&&!x.example&&!x.scenario),[]);
 assert.ok(examples.size>=391);
 if(process.argv.includes('--inventory'))console.table(inventory);
 console.log({cards:cards.length,cases,checks,examples:examples.size,scenarios:special.size});
+require('./hydraulics.cjs')(map);
