@@ -113,5 +113,7 @@ console.log({cards:cards.length,cases,checks,examples:examples.size,scenarios:sp
 require('./hydraulics.cjs')(map);
 require('./lift.cjs')(map);
 require('./injection.cjs')(map,'ru');
+require('./workover.cjs')(map,c.appLang);
 c.appLang=c.lang='en';require('./lift.cjs')(map);
 require('./injection.cjs')(map,'en');
+require('./workover.cjs')(map,c.appLang);
