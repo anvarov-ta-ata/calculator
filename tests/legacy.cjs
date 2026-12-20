@@ -112,4 +112,6 @@ if(process.argv.includes('--inventory'))console.table(inventory);
 console.log({cards:cards.length,cases,checks,examples:examples.size,scenarios:special.size});
 require('./hydraulics.cjs')(map);
 require('./lift.cjs')(map);
+require('./injection.cjs')(map,'ru');
 c.appLang=c.lang='en';require('./lift.cjs')(map);
+require('./injection.cjs')(map,'en');
