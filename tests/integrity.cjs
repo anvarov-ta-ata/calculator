@@ -60,5 +60,41 @@ module.exports=function(map,language){
   ['field_corrosion_remaining_life',{t0:5,t:6,tmin:4,cr:.25}],
   [tr,{...trend,y4:2}],[tr,{...trend,t4:''}]
  ])assert.doesNotMatch(String(calc(id,v)?.[0]?.[1]),/^[+-]?\d|NaN|Infinity/,id);
+ // Coupon: loss of 0.1 cm³ over 10 cm² in one tenth of a year = 1 mm/y.
+ const sample={loss_mg:785,area_cm2:10,time_h:876,rho_gcm3:7.85};
+ const gram={dm:.785,area:10,days:36.5,ro:7.85};
+ const coupon='corrosion_coupon',tech='tech_corrosion_coupon';
+ for(const factor of [0,.5,1,3]){
+  const a=check(coupon,{...gram,dm:gram.dm*factor},[factor,1000*factor]);
+  const b=check(tech,{...sample,loss_mg:785*factor,blank_rate:2},[785*factor,factor,1000*factor,,100-50*factor]);
+  assert.equal(parseFloat(a[0][1]),parseFloat(b[1][1]));
+ }
+ assert.match(calc(tech,{...sample,blank_rate:0})[4][1],/Не определено|Undefined/);
+ const film='final_corrosion_batch_film';
+ // Exactly 1000 m², 10 L active, 40 L commercial at 25% v/v.
+ const pipe={len:10000/Math.PI,id:100,dose:10,active:25,carrier:2};
+ check(film,pipe,[1000,10,40,20]);
+ check(film,{...pipe,active:100,carrier:''},[1000,10,10]);
+ const co='co2_corrosion';
+ // Ohio University, Y. Sun (2003), Eq. 2-13. Bar, kelvin. Screen not field validation.
+ const wet={wet:'yes',P_co2:.01,P_total:2,T_pipe:20};
+ check(co,wet,[.19806548]);
+ check(co,{...wet,P_co2:1},[4.33320066]);
+ check(co,{...wet,T_pipe:80},[1.94028234]);
+ check(co,{...wet,T_pipe:80,P_co2:1},[42.44875234]);
+ const cycle={P_max:6,P_min:2,D_out:205,wall:5};
+ // Mean radius 100 mm, pressure amplitude 2 MPa, nominal hoop stress amplitude 40 MPa.
+ check('metal_fatigue',cycle,[40]);
+ check('metal_fatigue',{...cycle,P_min:6},[0]);
+ const remaining='field_corrosion_remaining_life';
+ assert.match(calc(remaining,{t:6,tmin:5,cr:0})[1][1],/Не определён|Undefined/);
+ for(const t of [4,5])assert.match(calc(remaining,{t,tmin:5,cr:.1})[1][1],/достигнут|reached/);
+ check(remaining,{t:7,tmin:5,cr:.4},[2,5]);
+ check('equipment_residual_life',{life:1000,runtime:1000,load:12},[1000,1000,100,0]);
+ for(const [id,v] of [
+  ...[{wet:'no'},{T_pipe:81},{P_total:.005},{P_co2:1.1}].map(o=>[co,{...wet,...o}]),
+  [coupon,{...gram,dm:-1}],[coupon,{...gram,area:0}],[tech,{...sample,blank_rate:-1}],
+  [film,{...pipe,active:101}],[film,{...pipe,active:''}],['metal_fatigue',{...cycle,P_min:''}]
+ ])assert.doesNotMatch(String(calc(id,v)?.[0]?.[1]),/^[+-]?\d|NaN|Infinity/,id);
  console.log({language,integrityCards:ids.size,runs,checks});
 };
