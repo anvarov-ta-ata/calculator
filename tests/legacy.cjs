@@ -114,6 +114,8 @@ require('./hydraulics.cjs')(map);
 require('./lift.cjs')(map);
 require('./injection.cjs')(map,'ru');
 require('./workover.cjs')(map,c.appLang);
+require('./integrity.cjs')(map,c.appLang);
 c.appLang=c.lang='en';require('./lift.cjs')(map);
 require('./injection.cjs')(map,'en');
 require('./workover.cjs')(map,c.appLang);
+require('./integrity.cjs')(map,c.appLang);
