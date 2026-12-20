@@ -2,14 +2,14 @@
   "brent": {
     "date": "2026-12-18",
     "price": 87.8,
-    "previous": 87.71,
+    "previous": 87.8,
     "source": "Yahoo Finance · Brent futures (BZ=F)",
     "quoteTime": "2026-12-18T21:59:30+00:00"
   },
   "wti": {
     "date": "2026-12-18",
     "price": 80.69,
-    "previous": 80.91,
+    "previous": 80.69,
     "source": "Yahoo Finance · WTI futures (CL=F)",
     "quoteTime": "2026-12-18T21:59:53+00:00"
   },
@@ -22,42 +22,42 @@
   "gold": {
     "date": "2026-12-18",
     "price": 3677.9,
-    "previous": 3734.6,
+    "previous": 3677.9,
     "source": "Yahoo Finance · Gold futures (GC=F)",
     "quoteTime": "2026-12-18T21:59:56+00:00"
   },
   "silver": {
     "date": "2026-12-18",
     "price": 43.139,
-    "previous": 43.722,
+    "previous": 43.139,
     "source": "Yahoo Finance · Silver futures (SI=F)",
     "quoteTime": "2026-12-18T21:59:56+00:00"
   },
   "copper": {
     "date": "2026-12-18",
     "price": 5.45,
-    "previous": 5.481,
+    "previous": 5.45,
     "source": "Yahoo Finance · Copper futures (HG=F)",
     "quoteTime": "2026-12-18T21:59:45+00:00"
   },
   "alum": {
     "date": "2026-12-18",
     "price": 2814.0,
-    "previous": 2778.0,
+    "previous": 2814.0,
     "source": "Yahoo Finance · Aluminum futures (ALI=F)",
     "quoteTime": "2026-12-18T17:58:13+00:00"
   },
   "plat": {
     "date": "2026-12-18",
     "price": 1320.6,
-    "previous": 1319.3,
+    "previous": 1320.6,
     "source": "Yahoo Finance · Platinum futures (PL=F)",
     "quoteTime": "2026-12-18T21:59:35+00:00"
   },
   "palladium": {
     "date": "2026-12-18",
     "price": 918.3,
-    "previous": 923.5,
+    "previous": 918.3,
     "source": "Yahoo Finance · Palladium futures (PA=F)",
     "quoteTime": "2026-12-18T21:57:20+00:00"
   }
