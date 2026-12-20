@@ -1,0 +1,52 @@
+const fs=require('fs'),vm=require('vm');
+const html=fs.readFileSync('index.html','utf8'), scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x=>x[1]);
+const elements={},ctx=new Proxy({},{get:(a,k)=>()=>{}});
+for(const [,id] of html.matchAll(/\bid="([^"]+)"/g)){
+ elements[id]={style:{},_v:'',set value(v){this._v=String(v)},get value(){return this._v},getContext:()=>ctx,width:320,height:180,
+ set innerHTML(s){this.textContent=s.replace(/<[^>]*>/g,'')},textContent:''};
+}
+const scope={elements,console,appLang:'ru',document:{getElementById:id=>elements[id]}};
+scope.window=scope;
+const src=scripts.find(x=>x.includes('function buildTwinModel()'));
+const part=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<i)throw Error(a);return src.slice(i,j)};
+const tmp=scripts.find(x=>x.includes('function calcTMPN()'));
+for(const s of scripts)new vm.Script(s);
+vm.runInNewContext([
+ tmp.slice(tmp.indexOf('function calcTMPN()')),
+ part('var twinModel=null','function renderTwin()'),
+ part('function calcTwin()', 'function navigateTo('),
+ part('function applyManualTwin()', 'window.exportJournalJSON'),
+ part('window.ESP_CATALOG=', 'var MANUAL=')
+].join('\n'),scope);
+const run=()=>{
+const $=id=>document.getElementById(id),set=(k,v)=>$(k).value=String(v),put=o=>Object.entries(o).forEach(([k,v])=>set(k,v)),out=k=>$(k).textContent;
+let tests=[];function ok(x,k){if(!x)throw Error(k);tests.push(k)}
+window.alert=s=>{throw Error(s)};
+put({tmpn_unet:380,tmpn_uped:1000,tmpn_i:0,tmpn_s:16,tmpn_t:20,tmpn_l:1000,tmpn_f:50,tmpn_f0:50,tmpn_filter_pct:5});calcTMPN();
+ok(parseFloat(out('tmpn_r_uped'))===1000&&parseFloat(out('tmpn_r_otpay'))===1050,'tap');
+set('tmpn_out',980);calcTMPN();ok(parseFloat(out('tmpn_r_load'))===93,'secondary');
+put({vfd_mkw50:40,vfd_kva_v:1000,vfd_kva_i:50});calcVFDAdvanced();
+ok(!out('res_vfd_adv').includes('cos')&&out('res_vfd_adv').includes('86.60'),'VFD');
+window.ESP_CATALOG=[['TEST','A','РФ',90,50,100,100,5,120]];
+put({esp_sel_q:100,esp_sel_h:1000,esp_sel_wc:0});calcESPSelect();
+ok(/55%/.test(out('res_esp_sel'))&&/860/.test(out('res_esp_sel'))&&!/NaN/.test(out('res_esp_sel')),'ESP');
+window.getJournal=()=>[];buildTwin();put({twin_man_q:100,twin_man_f:50,twin_man_ppl:150,twin_man_depth:1500,twin_man_nd:700});applyManualTwin();
+ok(twinModel.q_base===100&&!twinModel.kpr,'manual');
+put({twin_nkt1:62,twin_nkt2:76,twin_nkt_depth:1500,twin_nkt_gf:0});simNKT();
+ok(out('twin_nkt_result').includes('Кпр')&&!out('twin_nkt_result').includes('Q прогноз'),'missing PI');
+openTwinEdit();set('twin_edit_kpr',2);applyTwinEdit();
+ok(out('twin_ipr_info').includes('300.0'),'IPR');simNKT();
+ok(out('twin_nkt_result').includes('Q прогноз'),'NKT');
+set('twin_nkt_gf',50);simNKT();ok(out('twin_nkt_result').includes('PVT'),'gas');
+window.getJournal=()=>[{f:50,nd:800,qm3:100},{f:51,nd:820,qm3:120}];buildTwin();ok(!twinModel.kpr&&!twinModel.ppl&&!out('twin_ipr_info').includes('300.0'),'journal');
+openTwinEdit();set('twin_edit_kpr',2);set('twin_edit_ppl',150);applyTwinEdit();
+ok(out('twin_ipr_info').includes('300.0'),'journal + edit');
+openTwinEdit();set('twin_edit_ppl','');applyTwinEdit();
+ok(!out('twin_ipr_info').includes('300.0'),'clear IPR');
+twinModel=buildTwinModel();
+for(const k of ['f_cur','f_new','nkt_cur','nkt_new','result','freq_result','recommendation','nkt_rows'])
+ elements['twin_'+k]={value:'',style:{}};
+put({twin_nkt_cur:90,twin_nkt_new:40});calcTwin();
+ok(elements.twin_nkt_rows.innerHTML.includes('>0.0 м³/сут'),'legacy NKT floor');
+return tests
+}; console.log(vm.runInNewContext("("+run.toString()+")()",scope));
