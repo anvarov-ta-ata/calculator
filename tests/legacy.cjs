@@ -108,7 +108,7 @@ const special=new Set(['esp_passport','diag_well_state_passport','adv_field_well
 const inventory=Array.from(cards,({id})=>({id,numeric:numeric.has(id),example:examples.has(id),scenario:special.has(id)}));
 assert.deepEqual(inventory.filter(x=>!x.numeric&&!x.example&&!x.scenario),[]);
 assert.ok(examples.size>=391);
-if(process.argv.includes('--inventory'))console.table(inventory);
+const exercised=new Set(numeric);for(const [id,card] of map){const original=card.calc;card.calc=function(...args){exercised.add(id);return original.apply(this,args);};}
 console.log({cards:cards.length,cases,checks,examples:examples.size,scenarios:special.size});
 require('./hydraulics.cjs')(map);
 require('./lift.cjs')(map);
@@ -139,6 +139,7 @@ require('./chemchecks.cjs')(map,c.appLang);
 require('./safety.cjs')(map,c.appLang);
 require('./liftops.cjs')(map,c.appLang);
 require('./resops.cjs')(map,c.appLang);
+require('./finalops.cjs')(map,c.appLang);
 require('./mechanics.cjs')(map,c.appLang);
 c.appLang=c.lang='en';require('./lift.cjs')(map);
 require('./injection.cjs')(map,'en');
@@ -168,4 +169,9 @@ require('./chemchecks.cjs')(map,c.appLang);
 require('./safety.cjs')(map,c.appLang);
 require('./liftops.cjs')(map,c.appLang);
 require('./resops.cjs')(map,c.appLang);
+require('./finalops.cjs')(map,c.appLang);
 require('./mechanics.cjs')(map,c.appLang);
+const missed=inventory.filter(x=>!x.scenario&&!exercised.has(x.id));
+assert.deepEqual(missed,[]);
+if(process.argv.includes('--inventory'))console.table(inventory.map(x=>({...x,numeric:!x.scenario&&exercised.has(x.id)})));
+console.log({testedCalculators:inventory.filter(x=>!x.scenario&&exercised.has(x.id)).length,scenarios:special.size,missed:missed.length});
