@@ -64,3 +64,15 @@ assert.ok(t.ST().output);assert.equal(t.ST().output.rows.length,1);
 t.bridge('reverse',[['X',120,85,850,'']]);t.run();assert.ok(t.explain('reverse',t.ST().output).includes('15.3'));
 t.bridge('twin',[['X',1800,1400,900,1500,1650,700,1700]]);t.run();assert.equal(els.as_status.textContent,'');
 console.log('Integrated checks passed');
+const change=(x,y,p)=>calc('watch',[['A','Q','t','2026-01-01',x],['A','Q','t','2026-01-02',y]],{threshold:p}).summary[1][1];
+assert.equal(change(1,1.2,20),1);
+assert.equal(change(1,0.8,20),1);
+assert.equal(change(1,1.1999999,20),0);
+assert.equal(change(0,0,20),0);
+assert.equal(change(0,1,20),1);
+assert.equal(change(1,1,1e-14),0);
+for(const prefix of ['Скважина','Скважина №','неcкв','скважина без номера','wellness','Скважина 5, скважина 6']){
+ assert.equal(calc('smart',[[prefix+', дебит жидкости 120 м³/сут, обводнённость 85%, плотность нефти 850 кг/м³']]).rows.length,0,prefix);
+}
+assert.equal(calc('smart',[['скв. № 125А, дебит жидкости 120,5 м³/сут, обводнённость 85%, плотность нефти 850 кг/м³']]).rows[0][1],'125А');
+console.log('Threshold and well identifier checks passed');
