@@ -46,5 +46,43 @@ module.exports=function(map,language){
   ['chem_inhibitor',{Q:50,dose:30,rho:0}],['paraffin_capacity',{dia:62,thick:-2}],
   ['paraffin_capacity',{dia:0,thick:1}],['hydrate_formation',{p:9,temp:10,confirmed:'yes'}]
  ])assert.doesNotMatch(String(calc(id,v)?.[0]?.[1]),/^[+-]?\d|NaN|Infinity/,id);
+ // ACS Omega DOI 10.1021/acsomega.0c04204, Tables 1–2, pure system.
+ // Celsius at 3.0 to 8.0 MPa, plus independent midpoint expectations.
+ const methane='hydrate_formation';
+ [1.44,3.14,4.20,5.74,6.66,7.11,8.39,9.16,9.44,9.98,11.17].forEach((t,i)=>{
+   check(methane,{confirmed:'yes',p:3+i/2,temp:0},[t,-t]);
+ });
+ check(methane,{confirmed:'yes',p:3.25,temp:5},[2.29,2.71]);
+ check(methane,{confirmed:'yes',p:7.75,temp:10},[10.575,-.575]);
+ for(const x of [{p:2.99},{p:8.01},{confirmed:'no'}])
+   assert.doesNotMatch(String(calc(methane,{confirmed:'yes',p:4,temp:10,...x})?.[0]?.[1]),/^[-+]?\d/);
+ // USGS PHREEQC example 1: SI = log IAP - log K. Synthetic free ions, not brine totals.
+ const sulfate='field_barium_strontium_scale';
+ const eq={ba:137.327,sr:87.62,so4:96.06,gba:1,gsr:1,gso4:1,logkba:-6,logksr:-6};
+ const both=check(sulfate,eq,[0,0]);
+ for(const i of [2,3])assert.match(both[i][1],/равновесие|equilibrium/);
+ const mixed=check(sulfate,{...eq,logkba:-5,logksr:-7},[-1,1]);
+ assert.match(mixed[2][1],/недонасыщение|undersaturated/);
+ assert.match(mixed[3][1],/пересыщение|^supersaturated/);
+ assert.equal(calc(sulfate,{...eq,ba:0})[0][1],'−∞');
+ assert.match(calc(sulfate,{...eq,logksr:-5.999})[1][1],/^-1.00e-3/);
+ // MIT 18.3 lumped heat capacity: choose UA=1000 W/K and C=3.6 MJ/K.
+ // 1 hour per e-fold; first case has equal oil and steel heat capacities.
+ const wax='adv_wax_shutdown_time';
+ const cool={t0:40,ta:0,wat:20,u:10,do:200,len:500/Math.PI,vf:1,rho:900,cpf:2,mp:3.6,cps:.5};
+ check(wax,cool,[20,Math.LN2]);
+ check(wax,{...cool,mp:0},[20,Math.LN2/2]);
+ check(wax,{...cool,wat:10},[30,Math.LN2*2]);
+ for(const x of [{ta:20},{t0:19},{vf:6},{ta:-300}])
+   assert.doesNotMatch(String(calc(wax,{...cool,...x})?.[0]?.[1]),/^[+-]?\d|NaN|Infinity/);
+ // IUPAC M03722: recover the target mass fraction from reported masses.
+ const inh='adv_hydrate_inhibitor';
+ const feed={th:15,top:5,eff:.5,qw:1,rhow:1000};
+ for(const [active,product] of [[100,250],[70,400],[40,1000]]){
+   const rows=check(inh,{...feed,active},[10,20,product*active/100,product]);
+   assert.equal(parseFloat(rows[2][1])/(1000+parseFloat(rows[3][1])),.2);
+ }
+ for(const x of [{active:20},{eff:''},{qw:0}])
+   assert.doesNotMatch(String(calc(inh,{...feed,active:60,...x})?.[0]?.[1]),/^[+-]?\d|NaN|Infinity/);
  console.log({language,chemistryCards:ids.size,runs,checks});
 };
