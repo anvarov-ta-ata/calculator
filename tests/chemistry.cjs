@@ -84,5 +84,28 @@ module.exports=function(map,language){
  }
  for(const x of [{active:20},{eff:''},{qw:0}])
    assert.doesNotMatch(String(calc(inh,{...feed,active:60,...x})?.[0]?.[1]),/^[+-]?\d|NaN|Infinity/);
+ // Equal initial feed: 80 oil and 120 water; outlet 80 oil and 20 water.
+ const dem='field_demulsifier_efficiency',sample={q:200,wi:60,wf:20};
+ check(dem,{...sample,blank:50},[80,100,200/3,250/3,20,40,60,50]);
+ check(dem,{...sample,blank:0},[80,100,200/3,250/3,20,120,-20,-100/6]);
+ check(dem,{...sample,wf:0,dose:'',price:''},[80,120,100,100,0]);
+ const none=check(dem,{...sample,wf:60,dose:.1,price:20},[80,0,0,20,400,,5,0,120]);
+ assert.equal(none[5][1],'—');
+ for(const x of [{wi:0},{wf:70},{blank:70},{price:20},{dose:-1}])
+   assert.equal(calc(dem,{...sample,...x})[0][1],'');
+ // Drag balances buoyant weight. Select density difference giving 1 mm/s.
+ const stokes='surface_emulsion_settling',dr=180/9.80665;
+ const sphere={d:1000,rhod:850+dr,rhoc:850,mu:10,H:3.6,q:240};
+ const down=check(stokes,sphere,[1,60,10,.085]);
+ assert.match(down[4][1],/осаждение|settling/);
+ const up=check(stokes,{...sphere,rhod:850-dr},[1,60,10,.085]);
+ assert.match(up[4][1],/всплытие|rising/);
+ check(stokes,{...sphere,d:500},[.25,240,40,.010625]);
+ assert.equal(calc(stokes,{...sphere,d:1500})[5][2],'orange');
+ assert.equal(calc(stokes,{...sphere,d:3000})[0][1],'');
+ assert.equal(calc(stokes,{...sphere,rhod:850})[0][1],'');
+ const layer={cur:4,max:4,id:100,reserve:20};
+ for(const cur of [4,5])assert.match(calc('field_wax_pigging_interval',{...layer,cur})[0][0],/достигнут|reached/);
+ assert.equal(calc('field_wax_pigging_interval',{...layer,cur:1,rate:0})[0][1],'');
  console.log({language,chemistryCards:ids.size,runs,checks});
 };
