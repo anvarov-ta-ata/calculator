@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const html=fs.readFileSync('index.html','utf8');
+for(const k of ['core','tools','shift'])assert.ok(html.includes(fs.readFileSync('field/'+k+'.js','utf8')),k);
+global.window=global;global.alert=s=>{throw Error(s)};
+const data={};let blocked;
+global.localStorage=new Proxy({getItem:k=>data[k]??null,setItem(k,v){if(blocked===k)throw Error('quota');data[k]=v},removeItem(k){delete data[k]}},{ownKeys:()=>Object.keys(data),getOwnPropertyDescriptor:()=>({configurable:true,enumerable:true})});
+require(process.cwd()+'/field/core.js');require(process.cwd()+'/field/shift.js');
+const f=ATAShift,w={field:'A',kp:'1',skv:'2'};
+const rows=[0,1,2].map(i=>({...w,id:10-i,date:'0'+(5-i)+'.01.2026',time:'09:01',qm3:80+i*20,h2o:80-i*12,i:22-i*2,tdv:80-i*5}));
+const r=f.series([rows[2],{...rows[1],field:'B'},rows[0],rows[1],rows[1],{...rows[0],date:'31.02.2026'}],w);
+assert.deepEqual(r,rows);assert.equal(f.series(rows,{...w,kp:''}).length,0);
+assert.equal(f.previous(r[0],r),r[1]);
+assert.equal(f.alerts(r[0],r[1],f.limits(w)).length,2);
+assert.equal(f.alerts({...r[0],qm3:0,h2o:10},{...r[1],h2o:0},f.limits(w)).length,1);
+assert.equal(f.forecast(rows,'qm3',40),2);assert.equal(f.forecast(rows,'h2o',92),1);
+assert.equal(f.forecast(rows.slice(0,2),'h2o',92),null);
+assert.equal(f.forecast(rows,'qm3',90),0);
+assert.equal(f.forecast(rows.map(x=>({...x,h2o:''})),'h2o',90),null);
+assert.deepEqual(f.parseVoice('Нд 800 Рз 5,5 Рб 7 F 50 ток 31'),{nd:800,rz:5.5,rb:7,f:50,i:31});
+assert.throws(()=>f.parseVoice('ток 10 I 11'));assert.throws(()=>f.parseVoice('Нд 10 неизвестно'));
+const pipe={f:0.064,L:100,D:100,rho:1000,v:1};
+assert.equal(f.pipe(pipe,100).re,1000);
+assert.ok(Math.abs(f.pipe(pipe,100).darcy-f.pipe(pipe,100).poiseuille)<1e-12);
+assert.equal(f.pipe(pipe,50),null);
+const cards=[{title:{ru:'Кабель'},fields:[{label:{ru:'Мощность (кВт)'}}]}];
+assert.equal(f.search('кВт',cards).length,1);
+for(const k of ['ata_journal_v1','ata_defect_acts','ata_downtime_acts','ata_fail_log']){
+ localStorage.setItem(k,JSON.stringify(rows));assert.ok(f.discard(k,10));
+ assert.equal(JSON.parse(data[k]).length,2);f.recover(JSON.parse(data.ata_f3_bin)[0]);assert.deepEqual(JSON.parse(data[k]),rows);
+}
+localStorage.setItem('outside','never');localStorage.setItem('ata.field.profiles.1','[]');
+localStorage.setItem('ata_theme','dark');blocked='ata_lang';
+assert.throws(()=>f.restore({ata_theme:'light',ata_lang:'en'}));assert.equal(data.ata_theme,'dark');blocked=null;
+assert.throws(()=>f.restore({outside:'bad'}));assert.throws(()=>f.restore({ata_journal_v1:'{}'}));
+(async()=>{
+ const src=f.snapshot();assert.ok(!('outside' in src)&&'ata.field.profiles.1' in src);
+ const secret='test-only-1234',box=await f.encrypt(src,secret);
+ await assert.rejects(f.unlock(box,'wrong-pass-123'));
+ const restored=await f.unlock(box,secret);assert.deepEqual(restored.data,src);
+ localStorage.removeItem('ata_journal_v1');f.restore(restored.data);assert.deepEqual(f.snapshot(),src);
+ console.log('Shift: backup, rollback, trash, dictation, matching, forecast, limits, search and friction passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

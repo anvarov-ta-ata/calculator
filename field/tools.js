@@ -1,6 +1,6 @@
 // Profiles and printouts stay on this device. No form data sent to a server.
 globalThis.ATAField=(()=>{
- const $=id=>document.getElementById(id), U=ATAUnits, version='2026.12.21-F2';
+ const $=id=>document.getElementById(id), U=ATAUnits, version='2026.12.21-F3';
  const L=(ru,en)=>window.appLang==='en'?en:ru;
  const storage='ata.field.profiles.1';
  const fields='p_field p_kp p_skv p_depth p_h2o_vis field_kpr field_ppl pump_depth pump_gf esp_sel_ek tmpn_s tmpn_l field_esp field_cable tmpn_taps twin_nkt1'.split(' ');
@@ -174,6 +174,7 @@ globalThis.ATAField=(()=>{
   const def=c.fields.some(f=>f.def!=null&&f.def!==''&&String(f.def)===String(data[f.id]));
   const quality=bad?L('Проверьте исходные данные','Check inputs'):blank?L('Есть пустые поля — возможны допущения','Blank fields — defaults may apply'):def?L('Есть значения, совпадающие с исходными','Some values match defaults'):L('Все поля заполнены','All fields filled');
   add(p,'div',quality);
+  globalThis.ATAShift?.issue(panel,c,data,rows);
   if(bad)return;
   const usable=items.filter(([k,v])=>k&&v&&!/статус инженерной|engineering audit|ограничения|limitations|границы примен|method limit/i.test(k));
   if(!usable.length)return;

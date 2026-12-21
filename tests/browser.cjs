@@ -13,6 +13,7 @@ function check(){
  const work=direct.querySelector('.field-work'),fact=work.querySelector('input');
  fact.value='30';fact.dispatchEvent(new Event('input'));
  ok(work.querySelector('textarea').value.includes('+20%'),'plan/fact');
+ ok(direct.querySelector(".ac-result details.f3"),"report issue");
  ATAField.recent();ok($('field_recent').querySelector('button'),'recent');
  direct.querySelector('#ac_direct_t').dispatchEvent(new Event('input'));
  ok(!direct.querySelector('.field-work'),'stale data');
@@ -28,6 +29,16 @@ function check(){
  ok($('field_sim').querySelectorAll('button').length===2,'sim');
  $('tmpn_taps').value='1500; 1700';$('tmpn_out').value='';$('tmpn_i').value='10';calcTMPN();
  ok($('tmpn_r_otpay').textContent.includes('1500'),'tap');
+ ok(typeof window.ATAShift==='object','F3');
+ $('nav_f3_btn').click();ok($('f3main').querySelectorAll('button').length>=6,'shift menu');
+ $('f3main').querySelectorAll('button')[1].click();ok($('q_liters').closest('.card').classList.contains('f3large'),'single card');
+ $('v_debit').querySelector('.f3 button').click();
+ ok(!$('v_debit').querySelector('.f3hide'),'exit single card');
+ $('p_nd').value='120';$('p_nd').dispatchEvent(new Event('input'));
+ ok(JSON.parse(localStorage.getItem('ata_f3_params')).data.p_nd==='120','draft');
+ ok(direct.querySelector('.ac-result')!==null,'result shell');
+ ok($('f3pw'),'backup password');
+ ok(ATAShift.search('кВт',calcs).length>0,'units');
 }
 try{
  const source=fs.readFileSync('index.html','utf8').replace(/<script\b[^>]*src="https?:[^>]*><\/script>/gi,'');
