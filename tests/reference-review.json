@@ -1,0 +1,146 @@
+{
+ "inflow": {
+  "example_label": "Индекс продуктивности PI",
+  "example_value": "0.7599 м³/сут/атм",
+  "reference_label": "Индекс продуктивности PI",
+  "reference": 0.7602358925878409
+ },
+ "dogleg_severity": {
+  "example_label": "Пространственный угол",
+  "example_value": "10.00°",
+  "reference_label": "DLS (°/30 м)",
+  "reference": 10
+ },
+ "kill_density": {
+  "example_label": "Минимальная плотность",
+  "example_value": "1033.2 кг/м³",
+  "reference_label": "Минимальная плотность",
+  "reference": 1032.874617737003
+ },
+ "shgn_rod_stress": {
+  "example_label": "Вес штанг (воздух)",
+  "example_value": "29.26 кН",
+  "reference_label": "Вес штанг (воздух)",
+  "reference": 29.27344988154032
+ },
+ "esp_nd_from_tms": {
+  "example_label": "Динамический уровень",
+  "example_value": "586.7 м",
+  "reference_label": "Динамический уровень",
+  "reference": 586.8501529051988
+ },
+ "mud_weight": {
+  "example_label": "Гидростатическое давление",
+  "example_value": "11.768 МПа",
+  "reference_label": "Гидростатическое давление",
+  "reference": 11.772
+ },
+ "kick_control": {
+  "example_label": "Гидростатика раствора",
+  "example_value": "116.14 атм",
+  "reference_label": "Гидростатика раствора",
+  "reference": 116.18060695780903
+ },
+ "bhp": {
+  "example_label": "Забойное давление",
+  "example_value": "111.784 атм",
+  "reference_label": "Забойное давление",
+  "reference": 111.81717246484087
+ },
+ "anchor_packer": {
+  "example_label": "Гидростатика у пакера",
+  "example_value": "84.20 атм",
+  "reference_label": "Гидростатика у пакера",
+  "reference": 84.23094004441155
+ },
+ "srp_efficiency": {
+  "example_label": "Гидравл. мощность",
+  "example_value": "10.78 кВт",
+  "reference_label": "Гидравл. мощность",
+  "reference": 10.786458333333334
+ },
+ "srp_balance": {
+  "example_label": "Среднее экстремумов",
+  "example_value": "80.0 кН",
+  "reference_label": "Балансирная нагрузка",
+  "reference": 80
+ },
+ "cable_tension": {
+  "example_label": "Натяжение ходового конца",
+  "example_value": "28.8 кН",
+  "reference_label": "Натяжение ходового конца",
+  "reference": 28.85294117647059
+ },
+ "mast_capacity": {
+  "example_label": "Отношение грузоподъёмности к массе",
+  "example_value": "1.25",
+  "reference_label": "Запас",
+  "reference": 1.25
+ },
+ "oil_visc_temp": {
+  "example_label": "Интерполированная кинематическая вязкость",
+  "example_value": "25.31114 сСт",
+  "reference_label": "Вязкость при 20°C",
+  "reference": 20
+ },
+ "esp_eff_class": {
+  "example_label": "Отклонение от оптимальной подачи",
+  "example_value": "25.000 %",
+  "reference_label": "Условная категория по введённым порогам",
+  "reference": 2
+ },
+ "pcp_rpm_table": {
+  "example_label": "50 об/мин",
+  "example_value": "Qтеор 144.0 | Qрасч 115.2 м³/сут",
+  "reference_label": "50 об/мин",
+  "reference": 144
+ },
+ "adv_lot_fit_gradient": {
+  "example_label": "Эквивалентная плотность",
+  "example_value": "1709.86 кг/м³",
+  "reference_label": "Эквивалентная плотность",
+  "reference": 1709.683995922528
+ },
+ "adv_formation_pressure_sidpp": {
+  "example_label": "ПЛАСТОВОЕ ДАВЛЕНИЕ",
+  "example_value": "16.7680 МПа",
+  "reference_label": "ПЛАСТОВОЕ ДАВЛЕНИЕ",
+  "reference": 16.772
+ },
+ "adv_kill_mud_weight": {
+  "example_label": "Балансирующая плотность",
+  "example_value": "2000.68 кг/м³",
+  "reference_label": "Балансирующая плотность",
+  "reference": 2000
+ },
+ "adv_maasp_shoe": {
+  "example_label": "максимально допустимое устьевое затрубное давление (MAASP)",
+  "example_value": "6.2320 МПа",
+  "reference_label": "максимально допустимое устьевое затрубное давление (MAASP)",
+  "reference": 6.228
+ },
+ "adv_cuttings_drag": {
+  "example_label": "Терминальная скорость осаждения",
+  "example_value": "0.100618 м/с",
+  "reference_label": "Re частицы",
+  "reference": 25.739999999999995
+ },
+ "diag_pressure_derivative": {
+  "example_label": "Производная t=3.00 ч",
+  "example_value": "3.098612 МПа",
+  "reference_label": "Расчётных точек производной",
+  "reference": 5
+ },
+ "field_spinner_multipass": {
+  "example_label": "Коэффициент наклона a",
+  "example_value": "-0.200000",
+  "reference_label": "Число проходов",
+  "reference": 4
+ },
+ "adv_gas_nondarcy": {
+  "example_label": "Линейный коэффициент A",
+  "example_value": "3.000000",
+  "reference_label": "Максимальный режим в данных",
+  "reference": 130
+ }
+}

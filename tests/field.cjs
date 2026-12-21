@@ -9,6 +9,14 @@ for(const name of ['core','tools']){
  vm.runInContext(src,scope);
 }
 const u=scope.ATAUnits;
+// Lock constants and prevent growth in legacy inline literals / permissive parsing.
+assert.deepEqual([u.g,u.ATM,u.BBL,u.R],[9.80665,101325,0.158987294928,8.314462618]);
+const unitPatterns=[/\b9\.81\b/g,/\b9\.80665\b/g,/\b101325\b/g,/0?\.158987294928\b/g,/\bparseFloat\s*\(/g];
+const countUnits=s=>unitPatterns.map(re=>(s.match(re)||[]).length);
+const baseline=[4,14,46,1,129];
+countUnits(scripts.join('\n')).forEach((v,i)=>assert.ok(v<=baseline[i],'Review new unit constant/parser: '+unitPatterns[i]));
+for(const file of fs.readdirSync('field').filter(x=>x.endsWith('.js')&&x!=='core.js'))
+ assert.ok(countUnits(fs.readFileSync('field/'+file,'utf8')).every(x=>x===0),file+': use ATAUnits');
 assert.equal(u.number(' -2,25 '),-2.25);
 for(const x of ['','1.2.3','1,2 м',Infinity,null])assert.ok(Number.isNaN(u.number(x)));
 assert.equal(u.pressure(0,'bar','atm','gauge','abs',101325),1);
@@ -84,3 +92,31 @@ click(0);inputs.rho.value='';click(1);assert.equal(inputs.rho.value,'1000');
 click(2);assert.ok(popup.body.children.some(x=>x.textContent.includes('9.8066')||x.textContent.includes('9.8067')));
 els.field_delete.onclick();assert.equal(els.field_list.children.length,1);
 console.log('Local profile, preset and print layout data passed');
+assert.equal(ui.ATAField.diff(10,'12,5','%'),'Δ +2.5 п.п. · +25%');
+assert.match(ui.ATAField.diff(0,'1','м'),/не определён/);
+assert.match(ui.ATAField.diff(10,'0','кг'),/-100%/);
+assert.ok(ui.ATAField.tag('chem_inhibitor')!==ui.ATAField.tag('chemical_inhibitor'));
+NodeEl.prototype.prepend=function(n){this.children=[n,...this.children.filter(x=>x!==n)]};
+NodeEl.prototype.selectedIndex=0;
+NodeEl.prototype.setAttribute=function(){};
+NodeEl.prototype.scrollIntoView=NodeEl.prototype.focus=function(){};
+ui.sessionStorage=ui.localStorage;ui.calcs=scope.calcs;ui.nav=k=>assert.equal(k,'v_uezn');
+let report;ui.navigator.clipboard={writeText:s=>{report=s}};
+function simulate(id,data){
+ const c=scope.calcs.find(x=>x.id===id),p=new NodeEl();
+ ui.ATAField.result(p,c,data,c.calc(data));
+ return p.children[0];
+}
+const tap=b=>b.onclick({stopPropagation(){}});
+const direct=simulate('direct',{v:'50',t:'2'});
+tap(direct.children.at(-1));assert.equal(els.esp_sel_q.value,'36');
+const form=direct.children[1],actual=form.children[2];
+actual.value='30';actual.oninput();tap(form.children.at(-1));
+assert.ok(report.includes('+20%')&&report.includes('25.000'));
+const wc=simulate('watercut',{ql:'100',wc:'0',rho_oil:'870',rho_wat:'1010'});
+tap(wc.children.at(-1));assert.equal(els.esp_sel_wc.value,'0');
+const zone=simulate('esp_zone',{Qnom:'100',Qfact:'60',Freq:'50',Qleft:'70',Qright:'120'});
+assert.ok(zone.children.some(n=>n.className==='field-checks'));
+for(let i=0;i<7;i++)ui.ATAField.result(new NodeEl(),{id:'test'+i,title:'test',fields:[]},{},[['A','1']]);
+assert.deepEqual(JSON.parse(mem.get('ata.field.last5')),['test6','test5','test4','test3','test2']);
+console.log('F2 field actions passed');

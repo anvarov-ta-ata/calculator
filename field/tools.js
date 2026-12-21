@@ -1,6 +1,6 @@
 // Profiles and printouts stay on this device. No form data sent to a server.
 globalThis.ATAField=(()=>{
- const $=id=>document.getElementById(id), U=ATAUnits, version='2026.12.21-F1';
+ const $=id=>document.getElementById(id), U=ATAUnits, version='2026.12.21-F2';
  const L=(ru,en)=>window.appLang==='en'?en:ru;
  const storage='ata.field.profiles.1';
  const fields='p_field p_kp p_skv p_depth p_h2o_vis field_kpr field_ppl pump_depth pump_gf esp_sel_ek tmpn_s tmpn_l field_esp field_cable tmpn_taps twin_nkt1'.split(' ');
@@ -106,7 +106,120 @@ globalThis.ATAField=(()=>{
    for(const section of body)if(section.textContent.trim())add('p',section.textContent.trim());
    if(!help.textContent.trim())add('p',L('Отдельное описание методики отсутствует.','No method description available.'));
  }
+ const groups=[
+  {name:['Парафин','Paraffin'],items:{paraffin_deposition:['По WAT','WAT'],paraffin_temp:['По температуре кристаллизации','Crystallization temperature'],paraffin_capacity:['Сужение прохода','Bore restriction']}},
+  {name:['Ингибитор','Inhibitor'],items:{chemical_inhibitor:['С учётом концентрации','With concentration'],chem_inhibitor:['Расход и запас','Dose and stock']}},
+  {name:['Опрессовка','Pressure test'],items:{pressure_test:['Параметры испытания','Test inputs'],nkt_pressure_test:['Стенка НКТ','Tubing wall'],adv_pressure_test_integrity:['Проверка ограничений','Pressure limits'],adv_pressure_test_volume:['Объём жидкости','Liquid volume']}}
+ ];
+ function tag(id){const g=groups.find(x=>Object.hasOwn(x.items,id));return g?L(...g.name)+' · '+L(...g.items[id]):''}
+ function add(p,t,s){const a=document.createElement(t);if(s!=null)a.textContent=s;p.appendChild(a);return a}
+ const title=c=>typeof c.title==='string'?c.title:c.title[window.appLang]||c.title.ru;
+ const recentKey='ata.field.last5';
+ function recentIds(){try{const r=JSON.parse(sessionStorage.getItem(recentKey)||'[]');return Array.isArray(r)?r.slice(0,5):[]}catch{return []}}
+ function recent(){
+  const p=$('field_recent');if(!p)return;p.replaceChildren();
+  const list=recentIds().map(id=>window.calcs.find(c=>c.id===id)).filter(Boolean);
+  if(!list.length)return;
+  add(p,'small',L('Недавние в этой вкладке','Recent in this tab'));
+  const bar=add(p,'div');bar.style.cssText='display:flex;flex-wrap:wrap;gap:5px;margin:8px 0';
+  const slot=add(p,'div');
+  for(const c of list)btn(bar,title(c),()=>{
+    const old=Array.from($('fav_grid').children).find(x=>x.dataset.calcId===c.id);
+    if(old)return old.scrollIntoView({block:'start'});
+    if(slot.firstChild?.dataset.calcId!==c.id)slot.replaceChildren(window.buildAcCard(c,true));
+    slot.scrollIntoView({block:'nearest'});
+  });
+  btn(bar,L('Очистить','Clear'),()=>{try{sessionStorage.removeItem(recentKey);recent()}catch{message()}});
+ }
+ function checks(kind){
+  return ({
+   left:L('Сверьте дебит и время замера. Проверьте частоту и паспортные границы. Сопоставьте динамический уровень и давление на приёме с предыдущим замером.','Verify flow and timestamp. Check frequency and rated limits. Compare dynamic level and intake pressure with previous readings.'),
+   right:L('Перепроверьте дебит и единицы. Сверьте характеристику насоса при текущей частоте. Проверьте тренды тока и давления на приёме.','Verify flow and units. Check the pump curve at actual frequency. Review current and intake pressure trends.'),
+   voltage:L('Сверьте напряжение высокой стороны и ток по журналу СУ. Проверьте длину, сечение и температуру кабеля. Уточните потери фильтра и паспортные отпайки.','Verify secondary voltage and current in controller logs. Check cable length, section and temperature. Verify filter loss and rated taps.'),
+   mad:L('Сверьте дату и единицы замера. Сравните с соседними точками и режимом скважины. Подтвердите отклонение повторным замером.','Check timestamps and units. Compare nearby readings and operating conditions. Confirm with a repeat reading.')
+  })[kind];
+ }
+ function matrix(p,kind){
+  if(!p)return;
+  p.querySelector?.('.field-checks')?.remove();
+  if(!kind)return;
+  const box=add(p,'details');box.className='field-checks';box.style.cssText='font:inherit;font-size:.78rem;line-height:1.55;margin:8px 0;grid-column:1/-1';
+  add(box,'summary',L('Что проверить','What to check'));
+  const ul=add(box,'ul');for(const line of checks(kind).split('. '))add(ul,'li',line);
+ }
+ function diff(plan,fact,unit){
+  const x=U.number(fact),d=x-plan,p=100*(d/Math.abs(plan));
+  const fmt=v=>(v>0?'+':'')+Number(v.toPrecision(6));
+  if(!Number.isFinite(d))return L('Проверьте факт','Check actual');
+  return 'Δ '+fmt(d)+' '+(unit==='%'?L('п.п.','pp'):unit)+' · '+(plan===0?L('план = 0, % не определён','zero plan, % undefined'):Number.isFinite(p)?fmt(p)+'%':'—');
+ }
+ function transfer(bar,k,v){
+  const el=$(k);if(!el||!Number.isFinite(v))return;
+  const name=k==='pump_wc'?L('Напор','Head'):L('Подбор УЭЦН','ESP selection');
+  const label=name+' ← '+(k==='esp_sel_q'?'Q = '+v+' м³/сут':'WC = '+v+'%');
+  btn(bar,label,()=>{
+   if(!confirm(label+'\n'+L('Перенести значение? Остальные поля проверьте вручную.','Transfer value? Verify other fields manually.')))return;
+   window.nav('v_uezn');set(el,String(v));
+   $(k==='pump_wc'?'res_pump_head':'res_esp_sel').style.display='none';
+   el.scrollIntoView({block:'center'});el.focus({preventScroll:true});
+  });
+ }
+ function result(panel,c,data,rows){
+  const p=add(panel,'div');p.className='field-work';p.style.cssText='font-size:.77rem;line-height:1.5;overflow-wrap:anywhere;padding:6px 0';
+  panel.prepend(p);
+  const text=v=>String(typeof v==='object'&&v?v[window.appLang]??v.ru??'':v??'').replace(/\s+/g,' ').trim();
+  const items=(rows||[]).map(r=>[text(r[0]),text(r[1]),r[2]]);
+  const bad=!items.length||items.some(([k,v])=>/NaN|Infinity|undefined|Проверьте исход|недопустим|ошибка ввода|введите |не хватает|check input|invalid input|please enter/i.test(k+' '+v));
+  const blank=c.fields.some(f=>!String(data[f.id]??'').trim());
+  const def=c.fields.some(f=>f.def!=null&&f.def!==''&&String(f.def)===String(data[f.id]));
+  const quality=bad?L('Проверьте исходные данные','Check inputs'):blank?L('Есть пустые поля — возможны допущения','Blank fields — defaults may apply'):def?L('Есть значения, совпадающие с исходными','Some values match defaults'):L('Все поля заполнены','All fields filled');
+  add(p,'div',quality);
+  if(bad)return;
+  const usable=items.filter(([k,v])=>k&&v&&!/статус инженерной|engineering audit|ограничения|limitations|границы примен|method limit/i.test(k));
+  if(!usable.length)return;
+  try{sessionStorage.setItem(recentKey,JSON.stringify([c.id,...recentIds().filter(x=>x!==c.id)].slice(0,5)))}catch{}
+  if(c.id==='esp_zone'){
+   const zone=items.find(r=>/^(ЗОНА РАБОТЫ|OPERATING ZONE)$/.test(r[0]));
+   if(zone?.[2]==='red')matrix(p,/Ниже|Below/.test(zone[1])?'left':'right');
+  }
+  const box=add(p,'details');box.style.marginTop='6px';
+  const numeric=[];
+  for(const [label,v] of usable){
+   const m=v.match(/^([+−-]?\d+(?:[.,]\d+)?(?:e[+-]?\d+)?)\s*([^\d\s]*|[a-zа-яё°%₽µ][a-zа-яё°%₽µ²³·/⁻^0-9.-]*)$/i);
+   if(!m||/[:=<>]/.test(m[2])||m[2].startsWith('/'))continue;
+   const n=U.number(m[1].replace('−','-'));if(Number.isFinite(n))numeric.push({label,v,n,unit:m[2]});
+  }
+  add(box,'summary',numeric.length?L('План / факт · Рапорт','Plan / actual · Report'):L('Рапорт','Report'));
+  const pick=add(box,'select');pick.setAttribute('aria-label',L('Показатель','Metric'));pick.style.width='100%';
+  const options=numeric.length?numeric:usable.map(([label,v])=>({label,v}));
+  options.forEach((r,i)=>pick.add(new Option(r.label+': '+r.v,String(i))));
+  const actual=add(box,'input');actual.placeholder=L('Факт (необязательно)','Actual (optional)');actual.inputMode='decimal';actual.setAttribute('aria-label',L('Факт','Actual'));actual.hidden=!numeric.length;
+  const well=add(box,'input');well.placeholder=L('Куст / скважина (необязательно)','Pad / well (optional)');well.maxLength=80;
+  const delta=add(box,'div'),preview=add(box,'textarea');preview.readOnly=true;preview.rows=3;preview.style.width='100%';preview.setAttribute('aria-label',L('Рапорт','Report'));
+  function update(){
+   const r=options[pick.selectedIndex]||options[0],val=actual.value.trim();
+   actual.placeholder=L('Факт','Actual')+(r.unit?' ('+r.unit+')':'');
+   delta.textContent=val?diff(r.n,val,r.unit):'';
+   msg.textContent='';preview.value=[well.value.trim(),title(c),quality,r.label+': '+r.v,val?L('Факт: ','Actual: ')+val+' '+r.unit+' '+delta.textContent:'',...usable.filter(x=>x[2]==='red'&&x[0]!==r.label).map(x=>x[0]+': '+x[1])].filter(Boolean).join(' | ');
+  }
+  const msg=add(box,'div');well.oninput=update;pick.onchange=()=>{actual.value='';update()};actual.oninput=update;update();
+  btn(box,L('Скопировать для рапорта','Copy for report'),async()=>{
+   if(actual.value.trim()&&!Number.isFinite(U.number(actual.value)))return actual.focus();
+   try{await navigator.clipboard.writeText(preview.value);msg.textContent=L('Скопировано','Copied')}
+   catch{preview.focus();preview.select();msg.textContent=L('Скопируйте выделенный текст','Copy selected text')}
+  });
+  if(c.id==='watercut'&&String(data.wc??'').trim()&&+data.wc>=0&&+data.wc<=100){
+   transfer(p,'pump_wc',+data.wc);transfer(p,'esp_sel_wc',+data.wc);
+  }
+  if(c.id==='direct'&&+data.v>0&&+data.t>0)transfer(p,'esp_sel_q',Number((1440*data.v/data.t/1000).toPrecision(12)));
+ }
+
  function card(parent,c,group){
+   if(parent.dataset)parent.dataset.calcId=c.id;
+   const hint=tag(c.id);if(hint)add(parent,'small',hint);
+   const resultBox=parent.querySelector?.('.ac-result');
+   if(resultBox)for(const el of Object.values(group))el.addEventListener('input',()=>{resultBox.replaceChildren();resultBox.className='ac-result'});
+
    const bar=toolbar(parent,()=>c.id,()=>group);
    btn(bar,L('Протокол / PDF','Report / PDF'),()=>{try{protocol(c,group)}catch{alert(L('Ошибка протокола. Проверьте поля.','Check report inputs.'))}});
  }
@@ -143,5 +256,5 @@ globalThis.ATAField=(()=>{
    });
  }
  document.addEventListener('DOMContentLoaded',init);
- return {card,version};
+ return {card,version,recent,tag,result,matrix,diff};
 })();

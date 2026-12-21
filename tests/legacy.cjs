@@ -60,6 +60,8 @@ check('ata_diag_deposits_measured',[100,98,90,96,10],[1,5,2,.4,3,60,19,7.84]);
 check('ata_diag_flush_balance',[60,55,5,7],[5,2,3,5500/60,5]);
 
 // Regression against embedded examples, NOT independent validation of engineering models.
+const golden=require('./golden.json'),review=require('./reference-review.json');
+const verified=new Set();
 const examples=new Set();
 const clean=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
 for(const x of cards){
@@ -80,6 +82,14 @@ for(const x of cards){
  const rows=result.filter(a=>clean(String(a[0]?.ru??a[0]))===label);
  assert.ok(rows.length,x.id+': '+label);
  assert.ok(rows.some(row=>clean(String(row[1]))===value),x.id+': '+label);
+ if(Object.hasOwn(golden,x.id)){
+  const [metric,ref,tolerance]=golden[x.id];
+  assert.equal(metric,label,x.id);
+  const output=rows.find(row=>clean(String(row[1]))===value);
+  const actual=Number(clean(String(output[1])).match(/^-?\d+(?:[.,]\d+)?/)?.[0].replace(',','.'));
+  assert.ok(Number.isFinite(actual)&&Math.abs(actual-ref)<=tolerance,x.id+': '+actual+' vs '+ref);
+  verified.add(x.id);
+ }
  examples.add(x.id);
 }
 
@@ -109,6 +119,10 @@ const special=new Set(['esp_passport','diag_well_state_passport','adv_field_well
 const inventory=Array.from(cards,({id})=>({id,numeric:numeric.has(id),example:examples.has(id),scenario:special.has(id)}));
 assert.deepEqual(inventory.filter(x=>!x.numeric&&!x.example&&!x.scenario),[]);
 assert.ok(examples.size>=391);
+assert.equal(verified.size,Object.keys(golden).length);
+assert.ok(verified.size>=258);
+assert.equal(new Set([...verified,...Object.keys(review)]).size,282);
+console.log('Numeric golden checks:',verified.size,'separate review:',Object.keys(review).length);
 const exercised=new Set(numeric);for(const [id,card] of map){const original=card.calc;card.calc=function(...args){exercised.add(id);return original.apply(this,args);};}
 console.log({cards:cards.length,cases,checks,examples:examples.size,scenarios:special.size});
 require('./hydraulics.cjs')(map);

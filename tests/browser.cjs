@@ -7,6 +7,15 @@ function check(){
  window.confirm=()=>true;
  window.alert=m=>{throw Error(m)};
  ok(window.calcs.length===416,'inventory');
+ const direct=buildAcCard(window.calcs.find(x=>x.id==='direct'),false);
+ direct.querySelector('#ac_direct_v').value='50';direct.querySelector('#ac_direct_t').value='2';
+ Array.from(direct.querySelectorAll('button')).find(b=>/^(РАССЧИТАТЬ|CALCULATE)$/.test(b.textContent)).click();
+ const work=direct.querySelector('.field-work'),fact=work.querySelector('input');
+ fact.value='30';fact.dispatchEvent(new Event('input'));
+ ok(work.querySelector('textarea').value.includes('+20%'),'plan/fact');
+ ATAField.recent();ok($('field_recent').querySelector('button'),'recent');
+ direct.querySelector('#ac_direct_t').dispatchEvent(new Event('input'));
+ ok(!direct.querySelector('.field-work'),'stale data');
  const hydro=buildAcCard(window.calcs.find(x=>x.id==='hydrostatic'),false);
  ok(hydro.textContent.includes('PDF'),'report');
  $('field_pressure').value='0';$('field_convert').click();
