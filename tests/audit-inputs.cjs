@@ -2,6 +2,7 @@ const vm=require('vm'),fs=require('fs'),scripts=[...fs.readFileSync('index.html'
 let c={navigator:{userAgent:'test'},appLang:'ru',lang:'ru',localStorage:{getItem(){return null}},document:{readyState:'complete',getElementById(){return null},querySelector(){return null},querySelectorAll(){return []},addEventListener(){}},addEventListener(){},setTimeout(){},setInterval(){},console:{log(){},warn(){},error(){}}};c.window=c;vm.createContext(c);
 // Run from root with node tests/audit-inputs.cjs. Exercise the inline definitions, not UI-only help patches.
 const assert=require('node:assert/strict');
+vm.runInContext(fs.readFileSync("field/core.js","utf8"),c);
 for(let i=9;i<=83;i++)if(i<12||i>=36&&i!==78&&scripts[i].includes('calcs'))vm.runInContext(scripts[i],c,{timeout:3000,filename:'index-script-'+i});
 const cards=c.calcs.filter(Boolean),map=new Map(cards.map(x=>[x.id,x]));
 assert.equal(map.size,cards.length);assert.ok(cards.length>=416);
@@ -26,7 +27,7 @@ for(const lang of ['ru','en']){
  const krs=test('krs_payback',{cost_krs:1000,dQ_oil:10,P_oil:20000,op_cost:0,decline:5},{op_cost:[-1]});
  assert.equal(parseFloat(krs[1][1]),20000);
  test('kin_recovery',{N_init:100,N_acc:0,N_rem:0},{N_acc:[-1,101],N_rem:[-1,101]});
- const mud=test('mud_weight',{H:1000,rho_mud:1000,Pfrac:9.81/.101325},{H:pos,rho_mud:pos,Pfrac:[-1],Ppore:[-1]});
+ const mud=test('mud_weight',{H:1000,rho_mud:1000,Pfrac:9.80665/.101325},{H:pos,rho_mud:pos,Pfrac:[-1],Ppore:[-1]});
  assert.match(JSON.stringify(mud),/запаса нет|no margin/);
  test('mud_funnel',{FV:40,rho_mud:1200,T300:20,T600:35},{T300:[0],T600:[0]});
  test('reserves_vol',{calc_type_res:'gas',F_km2:1,h_net:10,m_por:.2,Sn:.7,KIN:.5,Pplas_res:12,T_plas_res:40,z_res:.9},{z_res:pos});

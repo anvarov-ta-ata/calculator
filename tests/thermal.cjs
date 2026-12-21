@@ -43,7 +43,7 @@ module.exports=function(map,language){
  reject('field_deoiling_hydrocyclone',{...hc,cout:''});
  // Particle buoyant weight = 3 pi mu d v.
  const part={dp:.03,ro_p:2000,ro_f:1000,mu:1};
- check('settling_velocity',part,[.4905,1.7658,.014715]);
+ check('settling_velocity',part,[.05*9.80665,.18*9.80665,.0015*9.80665]);
  reject('settling_velocity',{...part,ro_p:900});
  const sand={dp:30,rhop:2000,rhof:1000,mu:1,q:216*pi,id:100},vel=.0004903325;
  check('tech_sand_settling_stokes',sand,[vel,30*vel,1,1/vel]);

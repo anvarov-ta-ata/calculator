@@ -2,6 +2,7 @@ const vm=require('vm'),fs=require('fs'),scripts=[...fs.readFileSync('index.html'
 let c={navigator:{userAgent:'test'},appLang:'ru',lang:'ru',localStorage:{getItem(){return null}},document:{readyState:'complete',getElementById(){return null},querySelector(){return null},querySelectorAll(){return []},addEventListener(){}},addEventListener(){},setTimeout(){},setInterval(){},console:{log(){},warn(){},error(){}}};c.window=c;vm.createContext(c);
 // Run from root with node tests/legacy.cjs. Exercise the inline definitions, not UI-only help patches.
 const assert=require('node:assert/strict');
+vm.runInContext(fs.readFileSync("field/core.js","utf8"),c);
 for(let i=9;i<=83;i++)if(i<12||i>=36&&i!==78&&scripts[i].includes('calcs'))vm.runInContext(scripts[i],c,{timeout:3000,filename:'index-script-'+i});
 const cards=c.calcs.filter(Boolean),map=new Map(cards.map(x=>[x.id,x]));
 assert.equal(map.size,cards.length);assert.ok(cards.length>=416);

@@ -34,8 +34,8 @@ module.exports=function(map,language){
  for(const H_nkt of [600,900,1200]){
   const total=area(130.1)*1200-metal*H_nkt;
   const volumes=[gap*H_nkt,area(62)*H_nkt,area(130.1)*(1200-H_nkt),total];
-  const rho=128*101325/(1200*9.81);
-  check('kill_fluid',{...geo,H_nkt,rho_kill:1100},[...volumes,1100*9.81*1200/101325,rho]);
+  const rho=128*101325/(1200*9.80665);
+  check('kill_fluid',{...geo,H_nkt,rho_kill:1100},[...volumes,1100*9.80665*1200/101325,rho]);
   const fraction=(rho*1.04-1000)/3200;
   check('kill_density',{...density,H_nkt},[rho,rho*1.04,128*1.04,...volumes,total*fraction*4.2,total*(1-fraction)]);
  }

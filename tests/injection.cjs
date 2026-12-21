@@ -25,9 +25,9 @@ module.exports=function(map,language){
   const v=.01/(Math.PI*.05**2),re=v*.1e6/mu;
   const f=mu===100?64/re:.316/Math.sqrt(Math.sqrt(re));
   const dp=mu===100?128*.1*2000*.01/(Math.PI*.1**4):f*20000*500*v*v;
-  const h=10+(dp+500*v*v)/9810;
+  const h=10+(dp+500*v*v)/9806.65;
   check('ppd_pipeline_loss',{...water,mu_w:mu},[v,re,,f,dp/101325,dp/1e6]);
-  const rows=check('pump_pipeline',{...pump,mu_cst:mu},[v,re,,dp/9810,h,h*.0981,h*.0981/.8]);
+  const rows=check('pump_pipeline',{...pump,mu_cst:mu},[v,re,,dp/9806.65,h,h*.0980665,h*.0980665/.8]);
   assert.match(rows[5][0],/Гидравлическая|Hydraulic/);
   assert.match(rows[6][0],/валу|shaft/);
  }
@@ -39,7 +39,7 @@ module.exports=function(map,language){
  }
  assert.match(calc('pump_pipeline',{...pump,dZ:-500})[5][0],/не рассчитана|not calculated/);
  const ca={vol:500,time_s:100,p_bu:0,H:1200,rho:1050,p_pl:100};
- const p=1200*1050*9.81/101325;
+ const p=1200*1050*9.80665/101325;
  check('ca320_injectivity',ca,[,5,18,432,p,432/(p-100)]);
  check('ca320_injectivity',{...ca,p_lin:50},[,5,18,432,50,p,432/(p-100)]);
  for(const p_pl of [p,150])assert.match(calc('ca320_injectivity',{...ca,p_pl})[5][1],/≤/);

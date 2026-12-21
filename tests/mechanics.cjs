@@ -21,7 +21,7 @@ module.exports=function(map,language){
   assert.ok(!r?.length||!Number.isFinite(parseFloat(r[0][1])),id+JSON.stringify(r));
  }
  let id='anchor_packer',v={Hset:1000,rho_fl:1000};
- check(id,v,[9.81e6/101325]);check(id,{...v,Hset:0},[0]);
+ check(id,v,[9.80665e6/101325]);check(id,{...v,Hset:0},[0]);
  reject(id,{...v,Hset:''});reject(id,{...v,rho_fl:-1});
  assert.deepEqual(Array.from(map.get(id).fields,f=>f.id),['Hset','rho_fl']);
  id='nkt_torque';v={min:1000,opt:1250,max:1500,confirmed:'yes',actual:1000};
@@ -37,7 +37,7 @@ module.exports=function(map,language){
  check(id,v,[11.7142,2.768984609]);check(id,{...v,span:10},[11.7142,44.303754]);
  reject(id,{...v,s:50});reject(id,{...v,span:0});
  id='cable_tension';v={load:10,n:4,eff:.85};
- assert.match(check(id,v,[98.1,28.85294,2.94218])[2][1],/тс|tf/);
+ assert.match(check(id,v,[98.1,10*9.80665/3.4,2.94218])[2][1],/тс|tf/);
  check(id,{...v,n:1,eff:1},[98.1,98.1,10.0034]);
  for(const x of [{n:0},{n:1.5},{eff:''},{eff:1.1},{eff:0},{load:-1}])reject(id,{...v,...x});
  id='mast_capacity';v={cap:100,load:80};

@@ -33,7 +33,7 @@ module.exports=function run(map){
  convert('volume_conv',['м³','литр / L','барр / bbl','галлон США / gal'],[1,.001,bbl,gal]);
  convert('flow_conv',['м³/сут','барр/сут (bbl/d)','м³/ч','л/мин','л/с'],[1/86400,bbl/86400,1/3600,.001/60,.001]);
  for(const [rho,h] of [[1000,10],[1150,1234],[780,3200]]){
-  const p=rho*9.81*h; // constant g approximation, vertical depth
+  const p=rho*9.80665*h; // constant g approximation, vertical depth
   test('hydrostatic',{rho,h},[p/1e6,p/101325,p/psi,p/1e5]);
   test('mud_weight',{H:h,rho_mud:rho,Ppore:0,Pfrac:0},[p/101325,p/1e6,p/psi,rho]);
  }

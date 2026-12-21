@@ -22,7 +22,7 @@ module.exports=function(map,language){
   const t=base.wall-wear;
   const section=Math.PI*t*(73-t);
   check('nkt_pressure_wear',{...base,wear},[t,2*.875*400*t/73]);
-  check('nkt_tension_wear',{...base,wear},[section/100,section*.4,section*1e-6*7850*1500*9.81/1000]);
+  check('nkt_tension_wear',{...base,wear},[section/100,section*.4,section*1e-6*7850*1500*9.80665/1000]);
  }
  check('nkt_fatigue',{sy:400,area:25,fmax:150,fmin:50},[40,20,60]);
  check('adv_pressure_test_volume',{v:4,p1:4,p2:12,cf:.0005,cs:.00025},[8,16,8,24]);

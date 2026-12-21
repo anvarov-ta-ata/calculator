@@ -26,7 +26,7 @@ module.exports=function(map,language){
  reject('esp_autoselect',{Hp:1000,Hd:1001});
  // Smooth tube: verify laminar losses independently via Poiseuille.
  const s={Qreq:86.4*pi/4,Hd:0,H_pump:1000,P_ufl:0,rho_fl:800,D_nkt:100};
- const dp=32*.005*1000*.1/.01,h=dp/(800*9.81);
+ const dp=32*.005*1000*.1/.01,h=dp/(800*9.80665);
  check('esp_select',s,[.1,h,0,h,dp/101325,dp*s.Qreq/86400000,h*1.15]);
  reject('esp_select',{...s,Qreq:s.Qreq*2});
  reject('esp_select',{...s,Hd:1100});

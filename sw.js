@@ -1,7 +1,7 @@
 // ATA Oil & Gas Field Calculator — Service Worker
 // v17: Urals показывается только по прямой котировке, без расчётных подмен,
 //     пропуск POST и /api/, пропуск всех внешних доменов
-const CACHE_NAME = 'ata-calc-v25';
+const CACHE_NAME = 'ata-calc-v26';
 
 // База вычисляется от расположения самого sw.js:
 // на Vercel   -> '/'
