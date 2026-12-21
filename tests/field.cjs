@@ -23,6 +23,22 @@ assert.equal(u.journal([a,b],{skv:'2'}).length,0);
 assert.equal(u.journal([a,b,d],a)[0],d);
 for(let i=9;i<=83;i++)if(i<12||i>=36&&i!==78&&scripts[i].includes('calcs'))vm.runInContext(scripts[i],scope,{timeout:3000});
 let count=0;
+// Check the final wrapped results, including language-specific row filters.
+for(const lang of ['en','ru']){
+ scope.lang=scope.appLang=scope.atLang=lang;
+ const ru=lang==='ru';
+ const calc=id=>scope.calcs.find(c=>c.id===id);
+ const stages=ru?['< 30%','30% ≤ WC < 70%','70% ≤ WC < 90%','90% ≤ WC ≤ 100%']:['< 30%','30% ≤ WC < 70%','70% ≤ WC < 90%','90% ≤ WC ≤ 100%'];
+ for(const [wc,index] of [[0,0],[29,0],[30,1],[69,1],[70,2],[89,2],[90,3],[100,3]]){
+  const rows=calc('watercut').calc({ql:100,wc,rho_oil:870,rho_wat:1010});
+  assert.equal(rows.find(r=>r[0]===(ru?'Диапазон обводнённости':'Watercut range'))?.[1],stages[index]);
+ }
+ const zones=ru?['Ниже левой границы','В рабочем диапазоне','Выше правой границы']:['Below lower limit','Within operating range','Above upper limit'];
+ for(const [Qfact,index] of [[55,0],[56,1],[80,1],[96,1],[97,2]]){
+  const rows=calc('esp_zone').calc({Qnom:100,Freq:40,Qleft:70,Qright:120,Qfact});
+  assert.equal(rows.find(r=>r[0]===(ru?'ЗОНА РАБОТЫ':'OPERATING ZONE'))?.[1],zones[index]);
+ }
+}
 for(const card of scope.calcs.filter(Boolean)){
  for(const val of ['','0','-1']){
   const data=Object.fromEntries(card.fields.map(f=>[f.id,f.type==='select'?(f.def??f.options?.[0]?.v??''):val]));
