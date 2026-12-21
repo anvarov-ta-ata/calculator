@@ -1,0 +1,34 @@
+// Run on a GitHub-hosted Linux runner with Chrome. No user profiles or remote data.
+const fs=require('node:fs'),{spawnSync}=require('node:child_process'),path=require('node:path'),os=require('node:os');
+const folder=fs.mkdtempSync(path.join(os.tmpdir(),'ata-test-'));
+function check(){
+ const $=k=>document.getElementById(k);
+ function ok(x,k){if(!x)throw Error(k)}
+ window.confirm=()=>true;
+ window.alert=m=>{throw Error(m)};
+ ok(window.calcs.length===416,'inventory');
+ const hydro=buildAcCard(window.calcs.find(x=>x.id==='hydrostatic'),false);
+ ok(hydro.textContent.includes('PDF'),'report');
+ $('field_pressure').value='0';$('field_convert').click();
+ ok($('field_conversion').textContent.includes('1 атм'),'pressure');
+ $('p_field').value='A';$('p_kp').value='K';$('p_skv').value='1';
+ $('p_depth').value='2000';$('field_kpr').value='2';$('field_save').click();
+ $('p_depth').value='';$('field_load').click();ok($('p_depth').value==='2000'&&$('field_kpr').value==='2','profiles');
+ $('field_delete').click();
+ ok($('field_list').options.length===1,'remove');
+ ok($('field_sim').querySelectorAll('button').length===2,'sim');
+ $('tmpn_taps').value='1500; 1700';$('tmpn_out').value='';$('tmpn_i').value='10';calcTMPN();
+ ok($('tmpn_r_otpay').textContent.includes('1500'),'tap');
+}
+try{
+ const source=fs.readFileSync('index.html','utf8').replace(/<script\b[^>]*src="https?:[^>]*><\/script>/gi,'');
+ const html=source.replace(/$/,()=>'<script>window.addEventListener("load",()=>{let s="ok";try{('+check.toString()+')()}catch(e){s=e.message}document.body.replaceChildren();document.body.dataset.ataTest=s})</script></body>');
+ const file=path.resolve('.ata-browser-test.html');
+ fs.writeFileSync(file,html,{flag:'wx'});
+ try{
+ const r=spawnSync('google-chrome',['--headless','--disable-gpu','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND','--user-data-dir='+folder,'--dump-dom','file://'+file],{encoding:'utf8',maxBuffer:32e6,timeout:60000});
+ const state=r.stdout?.match(/data-ata-test="([^"]+)"/)?.[1];
+ if(state!=='ok')throw Error('Chrome smoke: '+(state||r.error||r.stderr?.slice(-350)));
+ console.log('Chrome workflow passed');
+ }finally{fs.unlinkSync(file)}
+}finally{fs.rmSync(folder,{recursive:true,force:true})}

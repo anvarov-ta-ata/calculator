@@ -18,3 +18,4 @@ jobs:
         with:
           node-version: '24'
       - run: node tests/all.cjs
+      - run: node tests/browser.cjs
