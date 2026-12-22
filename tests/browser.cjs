@@ -6,7 +6,7 @@ function check(){
  function ok(x,k){if(!x)throw Error(k)}
  window.confirm=()=>true;
  window.alert=m=>{throw Error(m)};
- ok(window.calcs.length===416,'inventory');
+ ok(window.calcs.length===417,'inventory');
  const direct=buildAcCard(window.calcs.find(x=>x.id==='direct'),false);
  direct.querySelector('#ac_direct_v').value='50';direct.querySelector('#ac_direct_t').value='2';
  Array.from(direct.querySelectorAll('button')).find(b=>/^(РАССЧИТАТЬ|CALCULATE)$/.test(b.textContent)).click();
@@ -17,16 +17,20 @@ function check(){
  ATAField.recent();ok($('field_recent').querySelector('button'),'recent');
  direct.querySelector('#ac_direct_t').dispatchEvent(new Event('input'));
  ok(!direct.querySelector('.field-work'),'stale data');
- const hydro=buildAcCard(window.calcs.find(x=>x.id==='hydrostatic'),false);
- ok(hydro.textContent.includes('PDF'),'report');
- $('field_pressure').value='0';$('field_convert').click();
- ok($('field_conversion').textContent.includes('1 атм'),'pressure');
+ for(const card of window.calcs){
+   const panel=buildAcCard(card,false);
+   ok(!Array.from(panel.querySelectorAll('button')).some(b=>/^(Сохранить сценарий|Подставить|Протокол\s*\/\s*PDF|Save preset|Apply preset|Report\s*\/\s*PDF)$/i.test(b.textContent.trim())),card.id);
+ }
+ const conv=buildAcCard(window.calcs.find(x=>x.id==='pressure_reference_conv'),false);
+ conv.querySelector('#ac_pressure_reference_conv_pressure').value='0';
+ Array.from(conv.querySelectorAll('button')).find(b=>/^(РАССЧИТАТЬ|CALCULATE)$/.test(b.textContent)).click();
+ ok(conv.querySelector('.ac-result').textContent.includes('1 атм'),'pressure');
  $('p_field').value='A';$('p_kp').value='K';$('p_skv').value='1';
  $('p_depth').value='2000';$('field_kpr').value='2';$('field_save').click();
  $('p_depth').value='';$('field_load').click();ok($('p_depth').value==='2000'&&$('field_kpr').value==='2','profiles');
  $('field_delete').click();
  ok($('field_list').options.length===1,'remove');
- ok($('field_sim').querySelectorAll('button').length===2,'sim');
+ ok(!$('field_sim'),'sim');
  $('tmpn_taps').value='1500; 1700';$('tmpn_out').value='';$('tmpn_i').value='10';calcTMPN();
  ok($('tmpn_r_otpay').textContent.includes('1500'),'tap');
  ok(typeof window.ATAShift==='object','F3');

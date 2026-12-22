@@ -1,6 +1,6 @@
-// Profiles and printouts stay on this device. No form data sent to a server.
+// Profiles stay on this device. No form data sent to a server.
 globalThis.ATAField=(()=>{
- const $=id=>document.getElementById(id), U=ATAUnits, version='2026.12.21-F3';
+ const $=id=>document.getElementById(id), U=ATAUnits, version='2026.12.22-F4';
  const L=(ru,en)=>window.appLang==='en'?en:ru;
  const storage='ata.field.profiles.1';
  const fields='p_field p_kp p_skv p_depth p_h2o_vis field_kpr field_ppl pump_depth pump_gf esp_sel_ek tmpn_s tmpn_l field_esp field_cable tmpn_taps twin_nkt1'.split(' ');
@@ -54,57 +54,10 @@ globalThis.ATAField=(()=>{
    for(const k of ['res_params','res_tmpn','res_pump_head','res_esp_sel','res_vfd_adv'])if($(k))$(k).style.display='none';
    $('field_info').textContent=L('Профиль загружен. Проверьте поля перед расчётом.','Profile applied. Verify inputs.');
  }
- function preset(name,group,write){
-   try{
-    const records=read(),row=records.find(x=>x.id===id());
-    if(!row)return alert(L('Сначала сохраните или выберите скважину в параметрах.','Save or select a well first.'));
-    const caption=JSON.parse(row.id).join(' / ');
-    if(write){
-      if(!confirm(L('Сохранить исходные данные для ','Save inputs for ')+caption+'?'))return;
-      row.sets[name]=values(group);localStorage.setItem(storage,JSON.stringify(records));
-    }else{
-      const data=row.sets[name];
-      if(!data)return alert(L('Нет сохранённого сценария для ','No preset for ')+caption);
-      if(!confirm(L('Заменить поля данными профиля ','Replace inputs with preset for ')+caption+'?'))return;
-      for(const [k,el] of Object.entries(group))set(el,data[k]);
-    }
-   }catch{message()}
- }
  function btn(parent,label,fn){
    const b=document.createElement('button');b.type='button';b.textContent=label;
    b.style.cssText='font:inherit;font-size:.71rem;color:inherit;background:transparent;border:1px solid #8886;border-radius:8px;padding:8px;cursor:pointer';
    b.onclick=ev=>{ev.stopPropagation();fn()};parent.appendChild(b);
- }
- function toolbar(parent,key,group){
-   const bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:8px 0';
-   parent.appendChild(bar);
-   btn(bar,L('Сохранить сценарий','Save preset'),()=>preset(key(),group(),true));
-   btn(bar,L('Подставить','Apply preset'),()=>preset(key(),group(),false));
-   return bar;
- }
- function protocol(card,group){
-   const local=v=>v&&typeof v==='object'?v[window.appLang]||v.ru||v.en||'':String(v??'');
-   const data=values(group),rows=card.calc(data);
-   if(!Array.isArray(rows)||!rows.length||rows.some(r=>/NaN|Infinity/.test(String(r[1]))))return alert(L('Проверьте исходные данные','Check inputs'));
-   const w=window.open('','_blank');if(!w)return alert(L('Разрешите всплывающие окна для печати','Allow pop-ups for printing'));
-   const doc=w.document;
-   function add(tag,text){const el=doc.createElement(tag);el.textContent=text;doc.body.appendChild(el);return el}
-   doc.title='ATA — '+local(card.title);
-   add('style','body{font:15px/1.45 Arial,sans-serif;max-width:850px;margin:5%;color:#191c22}p{margin:5px 0;white-space:pre-line}h2{break-after:avoid}button{padding:12px}@media print{button{display:none}}');
-   add('button',L('Печать / Сохранить в PDF','Print / Save as PDF')).onclick=()=>w.print();
-   add('h1',doc.title);add('p',new Date().toLocaleString()+' · '+version+' · '+card.id);
-   add('h2',L('Исходные данные','Inputs'));
-   for(const f of card.fields){const el=group[f.id];add('p',local(f.label)+': '+(el.selectedOptions?.[0]?.textContent||data[f.id]||'—'))}
-   add('h2',L('Результаты и предупреждения','Results and warnings'));
-   for(const r of rows)add('p',[local(r[0]),local(r[1])].filter(Boolean).join(' — '));
-   add('h2',L('Методика и ограничения','Method and limits'));
-   const help=document.createElement('div');help.innerHTML=local(card.help);
-   for(const br of help.querySelectorAll('br'))br.replaceWith('\n');
-   for(const item of help.querySelectorAll('h4,li,p'))item.append('\n');
-   const sections=Array.from(help.querySelectorAll('section'));
-   const body=sections.length?sections.filter(x=>!/^04/.test(x.textContent.trim())):[help];
-   for(const section of body)if(section.textContent.trim())add('p',section.textContent.trim());
-   if(!help.textContent.trim())add('p',L('Отдельное описание методики отсутствует.','No method description available.'));
  }
  const groups=[
   {name:['Парафин','Paraffin'],items:{paraffin_deposition:['По WAT','WAT'],paraffin_temp:['По температуре кристаллизации','Crystallization temperature'],paraffin_capacity:['Сужение прохода','Bore restriction']}},
@@ -220,9 +173,6 @@ globalThis.ATAField=(()=>{
    const hint=tag(c.id);if(hint)add(parent,'small',hint);
    const resultBox=parent.querySelector?.('.ac-result');
    if(resultBox)for(const el of Object.values(group))el.addEventListener('input',()=>{resultBox.replaceChildren();resultBox.className='ac-result'});
-
-   const bar=toolbar(parent,()=>c.id,()=>group);
-   btn(bar,L('Протокол / PDF','Report / PDF'),()=>{try{protocol(c,group)}catch{alert(L('Ошибка протокола. Проверьте поля.','Check report inputs.'))}});
  }
  async function status(){
    const out=$('field_version');
@@ -240,13 +190,6 @@ globalThis.ATAField=(()=>{
    const ops={field_save:save,field_load:()=>load(false),field_delete:()=>load(true)};
    for(const [k,fn] of Object.entries(ops))$(k).onclick=()=>{try{fn()}catch{message()}};
    try{list()}catch{$('field_info').textContent=L('Хранилище недоступно','Storage unavailable')}
-   $('field_convert').onclick=()=>{
-     const v=k=>$('field_'+k).value;
-     const p=U.pressure(v('pressure'),v('from'),v('to'),v('mode'),v('target'),v('atm'));
-     $('field_conversion').textContent=Number.isFinite(p)?Number(p.toPrecision(10))+' '+$('field_to').selectedOptions[0].textContent+' · '+$('field_target').selectedOptions[0].textContent:L('Проверьте давление','Check pressure');
-   };
-   $('field_pressure_box').oninput=()=>{$('field_conversion').textContent=''};
-   toolbar($('field_sim'),()=>'sim:'+ $('ata_sim_preset').value,()=>Object.fromEntries(Array.from($('ata_sim_inputs').querySelectorAll('input'),el=>[el.id,el])));
    for(const k of ['p_field','p_kp','p_skv'])$(k).addEventListener('input',()=>{
      $('field_kpr').value='';$('field_ppl').value='';$('field_info').textContent='';
    });

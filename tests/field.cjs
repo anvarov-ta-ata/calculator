@@ -13,7 +13,7 @@ const u=scope.ATAUnits;
 assert.deepEqual([u.g,u.ATM,u.BBL,u.R],[9.80665,101325,0.158987294928,8.314462618]);
 const unitPatterns=[/\b9\.81\b/g,/\b9\.80665\b/g,/\b101325\b/g,/0?\.158987294928\b/g,/\bparseFloat\s*\(/g];
 const countUnits=s=>unitPatterns.map(re=>(s.match(re)||[]).length);
-const baseline=[4,14,46,1,129];
+const baseline=[4,14,54,1,127] // +8 atmospheric pressure literals in converter help/defaults;
 countUnits(scripts.join('\n')).forEach((v,i)=>assert.ok(v<=baseline[i],'Review new unit constant/parser: '+unitPatterns[i]));
 for(const file of fs.readdirSync('field').filter(x=>x.endsWith('.js')&&x!=='core.js'))
  assert.ok(countUnits(fs.readFileSync('field/'+file,'utf8')).every(x=>x===0),file+': use ATAUnits');
@@ -58,7 +58,7 @@ for(const card of scope.calcs.filter(Boolean)){
   count++;
  }
 }
-assert.equal(count,416*3);
+assert.equal(count,417*3);
 console.log('Field tools + input smoke cases:',count);
 // UI contract test with a minimal DOM. Does not need a network or browser.
 const mem=new Map(),els={},events={};
@@ -74,9 +74,8 @@ class NodeEl{
 }
 for(const [,key] of html.matchAll(/\bid="([\w-]+)"/g))els[key]=new NodeEl();
 const doc={getElementById:k=>els[k],createElement:()=>new NodeEl(),addEventListener:(k,f)=>events[k]=f};
-let popup;
 const ui={document:doc,localStorage:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)},
- navigator:{},confirm:()=>true,alert:s=>{throw Error(s)},addEventListener(){},open(){popup={...doc,body:new NodeEl()};return {document:popup}},
+ navigator:{},confirm:()=>true,alert:s=>{throw Error(s)},addEventListener(){} ,
  Option:class{constructor(label,value){this.value=value}},Event:class{constructor(type){this.type=type}}};
 ui.window=ui;vm.createContext(ui);
 for(const name of ['core','tools'])vm.runInContext(fs.readFileSync('field/'+name+'.js','utf8'),ui);
@@ -87,11 +86,10 @@ assert.equal(els.p_depth.value,'2000');assert.equal(els.pump_depth.value,'1300')
 const hydro=scope.calcs.find(x=>x.id==='hydrostatic'),panel=new NodeEl(),inputs={rho:new NodeEl(),h:new NodeEl()};
 inputs.rho.value='1000';inputs.h.value='1000';
 ui.ATAField.card(panel,hydro,inputs);
-const click=i=>panel.children[0].children[i].onclick({stopPropagation(){}});
-click(0);inputs.rho.value='';click(1);assert.equal(inputs.rho.value,'1000');
-click(2);assert.ok(popup.body.children.some(x=>x.textContent.includes('9.8066')||x.textContent.includes('9.8067')));
+assert.equal(panel.children.length,0,'no scenario or protocol toolbar');
+assert.ok(!els.field_sim);
 els.field_delete.onclick();assert.equal(els.field_list.children.length,1);
-console.log('Local profile, preset and print layout data passed');
+console.log('Local profile and toolbar removal passed');
 assert.equal(ui.ATAField.diff(10,'12,5','%'),'Δ +2.5 п.п. · +25%');
 assert.match(ui.ATAField.diff(0,'1','м'),/не определён/);
 assert.match(ui.ATAField.diff(10,'0','кг'),/-100%/);

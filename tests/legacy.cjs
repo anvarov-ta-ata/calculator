@@ -19,6 +19,8 @@ function check(id,args,expected){
   checks++;
  });numeric.add(id);cases++;
 }
+check('pressure_reference_conv',[0,101325,'MPa','gauge','atm','abs'],[1]);
+check('pressure_reference_conv',[2,101325,'atm','abs','Pa','gauge'],[101325]);
 check('productivity',[100,12,7],[5,20]);
 check('vogel',[100,10,5],[70]);
 check('direct',[50,2],[25,1.5,.05*720]);
