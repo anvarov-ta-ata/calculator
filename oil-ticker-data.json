@@ -1,64 +1,64 @@
 {
   "brent": {
     "date": "2026-12-24",
-    "price": 88.35,
+    "price": 87.66,
     "previous": 88.45,
     "source": "Yahoo Finance · Brent futures (BZ=F)",
-    "quoteTime": "2026-12-24T01:53:31+00:00"
+    "quoteTime": "2026-12-24T08:33:40+00:00"
   },
   "wti": {
     "date": "2026-12-24",
-    "price": 81.25,
+    "price": 80.74,
     "previous": 81.29,
     "source": "Yahoo Finance · WTI futures (CL=F)",
-    "quoteTime": "2026-12-24T01:53:37+00:00"
+    "quoteTime": "2026-12-24T08:33:49+00:00"
   },
   "urals": {
     "date": "2026-12-24",
-    "price": 57.04637227,
+    "price": 56.47637227,
     "previous": 56.90637227,
     "source": "TankerMap / KuzTerm · Urals daily close (indicative)"
   },
   "gold": {
     "date": "2026-12-24",
-    "price": 3635.4,
+    "price": 3669.7,
     "previous": 3618.6,
     "source": "Yahoo Finance · Gold futures (GC=F)",
-    "quoteTime": "2026-12-24T01:53:45+00:00"
+    "quoteTime": "2026-12-24T08:33:39+00:00"
   },
   "silver": {
     "date": "2026-12-24",
-    "price": 42.19,
+    "price": 42.82,
     "previous": 41.807,
     "source": "Yahoo Finance · Silver futures (SI=F)",
-    "quoteTime": "2026-12-24T01:53:22+00:00"
+    "quoteTime": "2026-12-24T08:33:46+00:00"
   },
   "copper": {
     "date": "2026-12-24",
-    "price": 5.495,
+    "price": 5.5165,
     "previous": 5.4715,
     "source": "Yahoo Finance · Copper futures (HG=F)",
-    "quoteTime": "2026-12-24T01:53:43+00:00"
+    "quoteTime": "2026-12-24T08:33:46+00:00"
   },
   "alum": {
     "date": "2026-12-24",
-    "price": 2673.75,
+    "price": 2688.0,
     "previous": 2655.75,
     "source": "Yahoo Finance · Aluminum futures (ALI=F)",
-    "quoteTime": "2026-12-24T01:29:56+00:00"
+    "quoteTime": "2026-12-24T05:31:48+00:00"
   },
   "plat": {
     "date": "2026-12-24",
-    "price": 1354.7,
+    "price": 1390.4,
     "previous": 1343.4,
     "source": "Yahoo Finance · Platinum futures (PL=F)",
-    "quoteTime": "2026-12-24T01:53:36+00:00"
+    "quoteTime": "2026-12-24T08:33:44+00:00"
   },
   "palladium": {
     "date": "2026-12-24",
-    "price": 922.5,
+    "price": 938.0,
     "previous": 917.6,
     "source": "Yahoo Finance · Palladium futures (PA=F)",
-    "quoteTime": "2026-12-24T01:53:38+00:00"
+    "quoteTime": "2026-12-24T08:33:40+00:00"
   }
 }
