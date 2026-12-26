@@ -68,5 +68,16 @@ window.getJournal=()=>[{field:'Y',skv:'1',kp:'12',qm3:100},{field:'X',skv:'1',kp
 buildTwin();ok(twinModel===null,'ambiguous well');
 put({p_field:'X',p_kp:'12'});buildTwin();
 ok(twinModel.kpr===1.5&&twinModel.ppl===150&&twinModel.h2o_base===0&&twinModel.depth===1200&&twinModel.q_base===40,'journal link');
+put({twin_f1:50,twin_q1:100,twin_f2:55});simVSD();
+const result=()=>out('twin_vsd_result');
+ok(result().includes('110.0 м³/сут')&&result().includes('33.1%'),'affinity');
+for(const id of ['twin_f1','twin_f2','twin_q1']){
+ put({twin_f1:50,twin_q1:100,twin_f2:55});set(id,-10);simVSD();ok(result().includes('больше нуля'),id);
+}
+set('twin_q1',100);set('twin_f2',50);simVSD();ok(!/[▲▼]/.test(result()),'unchanged');
+twinModel.sourceEntries=['40,1','40,2','40,3'].map((qm3,i)=>({qm3,nd:200+i}));
+put({twin_f1:50,twin_q1:40,twin_f2:51});simVSD();let comma=result();
+twinModel.sourceEntries.forEach(x=>x.qm3=x.qm3.replace(',','.'));simVSD();ok(result()===comma&&comma.includes('208 м'),'comma');
+twinModel.q_base=150;put({twin_nkt1:62,twin_nkt2:76,twin_nkt_depth:1500,twin_nkt_gf:0});simNKT();ok(out('twin_nkt_result').includes('Переходная'),'transition');
 return tests
 }; console.log(vm.runInNewContext("("+run.toString()+")()",scope));
