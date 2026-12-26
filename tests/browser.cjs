@@ -7,6 +7,22 @@ function check(){
  window.confirm=()=>true;
  window.alert=m=>{throw Error(m)};
  ok(window.calcs.length===417,'inventory');
+ const purposes=new Set();
+ for(const card of window.calcs){
+   const view=buildAcCard(card,false),button=view.querySelector('.ata-help-fixed');
+   ok(button,'help button '+card.id);
+   button.click();
+   const blocks=view.querySelectorAll('.ata-help-v8 .ata-hsec');
+   ok(blocks.length===7,'help sections '+card.id);
+   for(const [i,name] of ['purpose','use','inputs','formula','example','warning','advice'].entries()){
+     ok(blocks[i].classList.contains('ata-h-'+name)&&blocks[i].textContent.length>20,card.id+' '+name);
+   }
+   const purpose=blocks[0].querySelector('p').textContent;
+   ok(!purposes.has(purpose)&&!purpose.includes('указанные результаты'),'purpose '+card.id);
+   purposes.add(purpose);
+   button.click();
+   ok(blocks[0].closest('.ata-help-v8').parentElement.style.display==='none','close '+card.id);
+ }
  const direct=buildAcCard(window.calcs.find(x=>x.id==='direct'),false);
  direct.querySelector('#ac_direct_v').value='50';direct.querySelector('#ac_direct_t').value='2';
  Array.from(direct.querySelectorAll('button')).find(b=>/^(РАССЧИТАТЬ|CALCULATE)$/.test(b.textContent)).click();
