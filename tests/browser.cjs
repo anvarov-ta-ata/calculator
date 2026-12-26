@@ -23,6 +23,23 @@ function check(){
    button.click();
    ok(blocks[0].closest('.ata-help-v8').parentElement.style.display==='none','close '+card.id);
  }
+ const guides=Array.from(document.querySelectorAll('[data-practical]'));
+ ok(guides.length===36 && new Set(guides.map(x=>x.dataset.practical)).size===36,'extra help inventory');
+ for(const guide of guides){
+   const key=guide.dataset.practical;
+   ok(guide.querySelectorAll('section p').length===7,'extra sections '+key);
+   const detail=guide.closest('.ata-extra-guide');
+   if(detail){
+     detail.querySelector('summary').click();
+     ok(detail.open,'open '+key);
+     detail.querySelector('summary').click();
+     ok(!detail.open,'close '+key);
+   }else{
+     window.toggleHelp('help_'+key);
+     ok(document.querySelector('#ata_help_sheet [data-practical="'+key+'"]'),'sheet '+key);
+     window.toggleHelp('help_'+key);
+   }
+ }
  const direct=buildAcCard(window.calcs.find(x=>x.id==='direct'),false);
  direct.querySelector('#ac_direct_v').value='50';direct.querySelector('#ac_direct_t').value='2';
  Array.from(direct.querySelectorAll('button')).find(b=>/^(РАССЧИТАТЬ|CALCULATE)$/.test(b.textContent)).click();
