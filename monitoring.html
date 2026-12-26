@@ -115,6 +115,16 @@ canvas{width:100%!important;display:block;}
 
 <!-- ═══ ВВОД ДАННЫХ ═══ -->
 <div id="page-input" class="page active">
+  <details class="card" style="font-size:.76rem;line-height:1.55">
+    <summary style="cursor:pointer;font-weight:600">Как пользоваться мониторингом добычи</summary>
+    <p><b>Ввод.</b> Это ручной журнал, не телеметрия. Указывайте одинаковые куст и номер скважины при каждом замере. Время записи — местное время устройства. ЦДНГ в рапорте — подпись, не фильтр. Не смешивайте одноимённые скважины разных месторождений.</p>
+    <p><b>Что вводить.</b> Нефть — т/сут, жидкость — м³/сут, обводнённость — от 0 до 100%. Их нельзя вычитать друг из друга: тонна — единица массы, а м³ — объёма. Ноль означает измеренный ноль. Если замера не было, оставьте поле пустым. Старые записи могли сохранять пропуски как нули.</p>
+    <p><b>Аналитика.</b> Средние считаются по заполненным замерам, включая нули. Статусы показывают число записей, а не уникальных скважин. Графики охватывают последние 20 записей разных скважин — это не тренд одной скважины.</p>
+    <p><b>Алерты.</b> Снижение с 20 до 15 т/сут — это (20 − 15) / 20 × 100 = 25%. Сравниваются две соседние записи скважины, если в обеих есть дебит, а предыдущий положителен. Время простоя оценено с первой записи в последней непрерывной серии статусов «простой» до момента проверки. Запишите пуск, чтобы снять предупреждение. Фонового наблюдения нет.</p>
+    <p><b>Рапорт.</b> День — с 08:00 до 20:00, ночь — с 20:00 выбранной даты до 08:00 следующей, сутки — с полуночи до полуночи. Конец интервала не включён. Учитывается последняя запись каждой скважины за период. При замерах 12 и 10 т/сут по одной скважине и 8 по другой итог — 18, а не 30 т/сут. Это сумма дебитов, не накопленный объём. План задайте на тот же состав скважин. При пропуске итог соответствующего дебита не выводится.</p>
+    <p><b>Эффект.</b> Разница времени на отчёт умножается на число операторов и смен. Для каждого выявленного простоя условно принято два сэкономленных часа. Это сценарная оценка, не подтверждённая экономия.</p>
+    <p>Записи хранятся в этом браузере. До очистки данных сайта выгрузите историю в CSV.</p>
+  </details>
   <div class="card">
     <div class="card-title">НОВАЯ ЗАПИСЬ</div>
     <div class="frow">
@@ -146,6 +156,7 @@ canvas{width:100%!important;display:block;}
     <div class="frow full" id="reason_row" style="display:none;">
       <div class="field"><label>ПРИЧИНА ПРОСТОЯ</label>
         <select id="f_reason">
+          <option value="">Не указана</option>
           <option>Отказ УЭЦН</option>
           <option>Отказ ПЭД</option>
           <option>Засорение</option>
@@ -179,17 +190,17 @@ canvas{width:100%!important;display:block;}
   <div id="stat_cards" class="stats"></div>
 
   <div class="card">
-    <div class="card-title">ДИНАМИКА ДЕБИТА НЕФТИ (т/сут)</div>
+    <div class="card-title">ЗАМЕРЫ НЕФТИ (т/сут)</div>
     <div class="chart-wrap"><canvas id="chart_oil" height="140"></canvas></div>
   </div>
 
   <div class="card">
-    <div class="card-title">ДИНАМИКА ДЕБИТА ЖИДКОСТИ (м³/сут)</div>
+    <div class="card-title">ЗАМЕРЫ ЖИДКОСТИ (м³/сут)</div>
     <div class="chart-wrap"><canvas id="chart_liq" height="140"></canvas></div>
   </div>
 
   <div class="card">
-    <div class="card-title">СТАТУСЫ СКВАЖИН</div>
+    <div class="card-title">ЗАПИСИ ПО СКВАЖИНАМ</div>
     <div id="status_table"></div>
   </div>
 
@@ -230,7 +241,7 @@ canvas{width:100%!important;display:block;}
 <!-- ═══ СУТОЧНЫЙ РАПОРТ ═══ -->
 <div id="page-report" class="page">
   <div class="card">
-    <div class="card-title">СУТОЧНЫЙ РАПОРТ — ПАРАМЕТРЫ</div>
+    <div class="card-title">РАПОРТ — ПАРАМЕТРЫ</div>
     <div class="frow">
       <div class="field"><label>ДАТА РАПОРТА</label><input type="date" id="rep_date"></div>
       <div class="field"><label>СМЕНА</label>
@@ -293,8 +304,45 @@ canvas{width:100%!important;display:block;}
 // ХРАНИЛИЩЕ
 // ══════════════════════════════════
 const KEY = 'ata_monitoring_v1';
-function load() { try { return JSON.parse(localStorage.getItem(KEY)||'[]'); } catch(e){return[];} }
-function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){} }
+let storageError=false;
+function load(){
+  try{const data=JSON.parse(localStorage.getItem(KEY)??'[]');if(!Array.isArray(data))throw Error();storageError=false;return data}
+  catch(e){storageError=true;alert('Не удалось прочитать журнал. Данные не перезаписаны.');return []}
+}
+function invalidateReport(){window._reportText='';document.getElementById('report_preview').style.display='none'}
+function save(d){
+  if(storageError)return false;
+  try{localStorage.setItem(KEY,JSON.stringify(d));invalidateReport();return true}
+  catch(e){alert('Журнал не сохранён. Проверьте доступ и свободное место в браузере.');return false}
+}
+function safe(s){return String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+function readValues(prefix,keys,optional=false){
+  const values={};
+  for(const key of keys.split(' ')){
+    const el=document.getElementById(prefix+key),raw=el.value.trim(),v=Number(raw.replace(',','.'));
+    if(!el.validity?.badInput&&!raw&&optional){values[key]=null;continue}
+    if(!raw||el.validity?.badInput||!Number.isFinite(v)||v<0||(v>0&&v<1e-12)||v>Number.MAX_SAFE_INTEGER||
+       (['wc','wc_max','oil_drop'].includes(key)&&v>100)||
+       (['workers','shifts','stops'].includes(key)&&!Number.isInteger(v))){
+      alert('Проверьте поле «'+el.parentElement.querySelector('label').textContent+'»: введите неотрицательное число, проценты от 0 до 100, количество целым числом.');el.focus();return null
+    }
+    values[key]=v;
+  }
+  return values;
+}
+function mean(rows,k){const a=rows.map(r=>r[k]).filter(Number.isFinite);return a.length?(a.reduce((s,v)=>s+v,0)/a.length).toFixed(1):'—'}
+function wellKey(r){return JSON.stringify([r.kp||'',r.well])}
+function localDay(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function periodRows(data,date,shift){
+  const start=new Date(date+'T00:00:00'),end=new Date(start);
+  if(shift.startsWith('День')){start.setHours(8);end.setHours(20)}
+  else{end.setDate(end.getDate()+1);if(shift.startsWith('Ночь')){start.setHours(20);end.setHours(8)}}
+  const latest=new Map();
+  for(const r of data)if(r.id>=+start&&r.id<+end){
+    const key=wellKey(r);if(!latest.has(key)||latest.get(key).id<r.id)latest.set(key,r);
+  }
+  return [...latest.values()];
+}
 
 // ══════════════════════════════════
 // ВКЛАДКИ
@@ -323,24 +371,23 @@ function saveRecord() {
   const well = document.getElementById('f_well').value.trim();
   if(!well) { alert('Введите номер скважины'); return; }
 
+  const values=readValues('f_','oil liq pres nd cur wc',true);
+  if(!values)return;
   const rec = {
     id:   Date.now(),
+    schema: 2,
     dt:   new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
     kp,well,
-    oil:  parseFloat(document.getElementById('f_oil').value)||0,
-    liq:  parseFloat(document.getElementById('f_liq').value)||0,
-    pres: parseFloat(document.getElementById('f_pres').value)||0,
-    nd:   parseFloat(document.getElementById('f_nd').value)||0,
-    cur:  parseFloat(document.getElementById('f_cur').value)||0,
-    wc:   parseFloat(document.getElementById('f_wc').value)||0,
+    ...values,
     status: document.getElementById('f_status').value,
-    reason: document.getElementById('f_reason').value,
+    reason: ['простой','ремонт'].includes(document.getElementById('f_status').value)?document.getElementById('f_reason').value:'',
     note:   document.getElementById('f_note').value.trim(),
   };
 
   const data = load();
   data.unshift(rec);
-  save(data);
+  if(!save(data))return;
+  document.getElementById('f_reason').value='';
 
   // Очищаем числовые поля
   ['f_oil','f_liq','f_pres','f_nd','f_cur','f_wc','f_note'].forEach(id=>{
@@ -362,12 +409,7 @@ function showMsg() {
 // ══════════════════════════════════
 function renderQuickStats() {
   const data = load();
-  if(!data.length) return;
-  const today = new Date().toLocaleDateString('ru-RU');
-  const todayRecs = data.filter(r=>r.dt.startsWith(today.split('.').reverse().join('.')));
-  const work = data.filter(r=>r.status==='работает').length;
-  const stop = data.filter(r=>r.status==='простой').length;
-  const avgOil = data.length ? (data.reduce((s,r)=>s+r.oil,0)/data.length).toFixed(1) : 0;
+  const stop=data.filter(r=>r.status==='простой').length,avgOil=mean(data,'oil');
 
   document.getElementById('quick_stats').innerHTML = `
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center;">
@@ -387,24 +429,19 @@ function renderAnalytics() {
   const work  = data.filter(r=>r.status==='работает').length;
   const stop  = data.filter(r=>r.status==='простой').length;
   const total = data.length;
-  const avgOil = total ? (data.reduce((s,r)=>s+r.oil,0)/total).toFixed(1) : '—';
-  const avgLiq = total ? (data.reduce((s,r)=>s+r.liq,0)/total).toFixed(1) : '—';
-  const avgWc  = total ? (data.reduce((s,r)=>s+r.wc,0)/total).toFixed(1) : '—';
+  const avgOil=mean(data,'oil'),avgWc=mean(data,'wc');
 
   document.getElementById('stat_cards').innerHTML = `
     <div class="stat-card"><div class="stat-val" style="color:var(--green)">${work}</div><div class="stat-lbl">РАБОТАЕТ</div></div>
     <div class="stat-card"><div class="stat-val" style="color:var(--red)">${stop}</div><div class="stat-lbl">ПРОСТОЙ</div></div>
     <div class="stat-card"><div class="stat-val" style="color:var(--blue)">${avgOil}</div><div class="stat-lbl">СР. НЕФТЬ т/сут</div></div>
-    <div class="stat-card"><div class="stat-val" style="color:var(--orange)">${avgWc}%</div><div class="stat-lbl">СР. ОБВОДН.</div></div>`;
+    <div class="stat-card"><div class="stat-val" style="color:var(--orange)">${avgWc==='—'?'—':avgWc+'%'}</div><div class="stat-lbl">СР. ОБВОДН.</div></div>`;
 
-  if(!total) return;
-
-  // Графики — последние 20 записей
   const recent = data.slice(0,20).reverse();
-  const labels = recent.map(r=>r.well ? 'СКВ-'+r.well : '');
-
-  drawChart('chart_oil', labels, recent.map(r=>r.oil), '#30D158', 'т/сут');
-  drawChart('chart_liq', labels, recent.map(r=>r.liq), '#0A84FF', 'м³/сут');
+  for(const [key,color,unit] of [['oil','#30D158','т/сут'],['liq','#0A84FF','м³/сут']]){
+    const rows=recent.filter(r=>Number.isFinite(r[key]));
+    drawChart('chart_'+key,rows.map(r=>(r.kp?r.kp+'/':'')+r.well),rows.map(r=>r[key]),color,unit);
+  }
 
   // Таблица статусов по скважинам
   const wells = {};
@@ -412,30 +449,30 @@ function renderAnalytics() {
     const key = (r.kp?'КП-'+r.kp+' ':'')+('СКВ-'+r.well);
     if(!wells[key]) wells[key]={work:0,stop:0,oil:[],liq:[]};
     if(r.status==='работает') wells[key].work++;
-    else wells[key].stop++;
-    if(r.oil) wells[key].oil.push(r.oil);
-    if(r.liq) wells[key].liq.push(r.liq);
+    else if(r.status==='простой') wells[key].stop++;
+    if(Number.isFinite(r.oil)) wells[key].oil.push(r.oil);
+    if(Number.isFinite(r.liq)) wells[key].liq.push(r.liq);
   });
 
   let stHtml = '<table class="tbl"><thead><tr><th>СКВАЖИНА</th><th>РАБ.</th><th>ПРОСТ.</th><th>СР.НЕФТЬ</th><th>СР.ЖИД.</th></tr></thead><tbody>';
   Object.entries(wells).forEach(([k,v])=>{
     const avgO = v.oil.length?(v.oil.reduce((a,b)=>a+b,0)/v.oil.length).toFixed(1):'—';
     const avgL = v.liq.length?(v.liq.reduce((a,b)=>a+b,0)/v.liq.length).toFixed(1):'—';
-    stHtml += `<tr><td style="font-weight:700">${k}</td><td style="color:var(--green)">${v.work}</td><td style="color:var(--red)">${v.stop}</td><td>${avgO}</td><td>${avgL}</td></tr>`;
+    stHtml += `<tr><td style="font-weight:700">${safe(k)}</td><td style="color:var(--green)">${v.work}</td><td style="color:var(--red)">${v.stop}</td><td>${avgO}</td><td>${avgL}</td></tr>`;
   });
   stHtml += '</tbody></table>';
   document.getElementById('status_table').innerHTML = stHtml;
 
   // Причины простоев
-  const reasons = {};
-  data.filter(r=>r.status==='простой'&&r.reason).forEach(r=>{
-    reasons[r.reason] = (reasons[r.reason]||0)+1;
+  const reasons = Object.create(null);
+  data.filter(r=>r.status==='простой').forEach(r=>{
+    const reason=r.reason||'Не указана'; reasons[reason]=(reasons[reason]||0)+1;
   });
   if(Object.keys(reasons).length) {
     let dHtml = '<table class="tbl"><thead><tr><th>ПРИЧИНА</th><th>КОЛ-ВО</th><th>ДОЛЯ</th></tr></thead><tbody>';
     const totalStop = Object.values(reasons).reduce((a,b)=>a+b,0);
     Object.entries(reasons).sort((a,b)=>b[1]-a[1]).forEach(([r,c])=>{
-      dHtml += `<tr><td>${r}</td><td style="color:var(--red);font-weight:700">${c}</td><td style="color:var(--text3)">${(c/totalStop*100).toFixed(0)}%</td></tr>`;
+      dHtml += `<tr><td>${safe(r)}</td><td style="color:var(--red);font-weight:700">${c}</td><td style="color:var(--text3)">${(c/totalStop*100).toFixed(0)}%</td></tr>`;
     });
     dHtml += '</tbody></table>';
     document.getElementById('downtime_table').innerHTML = dHtml;
@@ -543,35 +580,34 @@ function renderHistory() {
     <div class="rec">
       <div class="rec-head">
         <div>
-          <span class="rec-well">${r.kp?'КП-'+r.kp+' ':''}СКВ-${r.well}</span>
+          <span class="rec-well">${r.kp?'КП-'+safe(r.kp)+' ':''}СКВ-${safe(r.well)}</span>
           <span class="status ${r.status==='работает'?'s-work':r.status==='простой'?'s-stop':'s-maint'}" style="margin-left:6px;">
-            ${r.status==='работает'?'✅ РАБОТАЕТ':r.status==='простой'?'🔴 ПРОСТОЙ':'🔧 РЕМОНТ'}
+          ${r.status==='работает'?'✅ РАБОТАЕТ':r.status==='простой'?'🔴 ПРОСТОЙ':r.status==='исследование'?'🔬 ИССЛЕДОВАНИЕ':'🔧 РЕМОНТ'}
           </span>
         </div>
         <button class="rec-del" onclick="deleteRec(${r.id})">✕</button>
       </div>
-      <div class="rec-date">${r.dt}</div>
+      <div class="rec-date">${safe(r.dt)}</div>
       <div class="rec-params">
-        ${r.oil?`<span class="rec-param">🛢 ${r.oil} т/сут</span>`:''}
-        ${r.liq?`<span class="rec-param">💧 ${r.liq} м³/сут</span>`:''}
-        ${r.pres?`<span class="rec-param">Рб: ${r.pres} атм</span>`:''}
-        ${r.nd?`<span class="rec-param">Нд: ${r.nd} м</span>`:''}
-        ${r.cur?`<span class="rec-param">I: ${r.cur} А</span>`:''}
-        ${r.wc?`<span class="rec-param">Обв: ${r.wc}%</span>`:''}
-        ${r.reason?`<span class="rec-param" style="color:var(--red)">${r.reason}</span>`:''}
+        ${Number.isFinite(r.oil)?`<span class="rec-param">🛢 ${r.oil} т/сут</span>`:''}
+        ${Number.isFinite(r.liq)?`<span class="rec-param">💧 ${r.liq} м³/сут</span>`:''}
+        ${Number.isFinite(r.pres)?`<span class="rec-param">Рб: ${r.pres} атм</span>`:''}
+        ${Number.isFinite(r.nd)?`<span class="rec-param">Нд: ${r.nd} м</span>`:''}
+        ${Number.isFinite(r.cur)?`<span class="rec-param">I: ${r.cur} А</span>`:''}
+        ${Number.isFinite(r.wc)?`<span class="rec-param">Обв: ${r.wc}%</span>`:''}
+        ${r.reason?`<span class="rec-param" style="color:var(--red)">${safe(r.reason)}</span>`:''}
       </div>
-      ${r.note?`<div style="font-size:0.55rem;color:var(--text3);margin-top:6px;">📝 ${r.note}</div>`:''}
+      ${r.note?`<div style="font-size:0.55rem;color:var(--text3);margin-top:6px;">📝 ${safe(r.note)}</div>`:''}
     </div>`).join('');
 }
 
 function deleteRec(id) {
   const data = load().filter(r=>r.id!==id);
-  save(data);
-  renderHistory();
+  if(save(data)){renderHistory();renderQuickStats()}
 }
 
 function clearAll() {
-  if(confirm('Удалить все записи?')) { save([]); renderHistory(); renderQuickStats(); }
+  if(confirm('Удалить все записи?')&&save([])){renderHistory();renderQuickStats()}
 }
 
 // ══════════════════════════════════
@@ -584,17 +620,17 @@ function checkAlerts() {
     return;
   }
 
-  const oilDrop = +document.getElementById('al_oil_drop').value||20;
-  const stopHrs = +document.getElementById('al_stop_hrs').value||8;
-  const oilMin  = +document.getElementById('al_oil_min').value||5;
-  const wcMax   = +document.getElementById('al_wc_max').value||90;
+  const panel=document.getElementById('alerts_list');panel.textContent='';
+  const limits=readValues('al_','oil_drop stop_hrs oil_min wc_max');
+  if(!limits)return;
+  const {oil_drop:oilDrop,stop_hrs:stopHrs,oil_min:oilMin,wc_max:wcMax}=limits;
 
   const alerts = [];
 
   // Группируем по скважинам
   const wells = {};
   data.forEach(r=>{
-    const key = (r.kp||'?')+'-'+(r.well||'?');
+    const key=wellKey(r);
     if(!wells[key]) wells[key]=[];
     wells[key].push(r);
   });
@@ -605,33 +641,36 @@ function checkAlerts() {
     const prev = recs[1];
 
     // Простой
-    const stops = recs.filter(r=>r.status==='простой');
-    if(stops.length) alerts.push({type:'red',msg:`${name} — ${stops.length} записей в простое. Причина: ${stops[stops.length-1].reason||'не указана'}`});
+    if(last.status==='простой'){
+      let i=0;while(recs[i+1]?.status==='простой')i++;
+      const hours=(Date.now()-recs[i].id)/3600000;
+      if(hours>=stopHrs)alerts.push({type:'red',msg:name+' — по журналу простой с '+recs[i].dt+' (≈ '+hours.toFixed(1)+' ч). Причина: '+(last.reason||'не указана')});
+    }
 
     // Падение дебита
-    if(prev&&last.oil>0&&prev.oil>0){
+    if(prev&&(last.schema||last.oil!==0)&&Number.isFinite(last.oil)&&prev.oil>0){
       const drop = (prev.oil-last.oil)/prev.oil*100;
       if(drop>oilDrop) alerts.push({type:'red',msg:`${name} — дебит упал на ${drop.toFixed(0)}% (${prev.oil}→${last.oil} т/сут)`});
     }
 
     // Минимальный дебит
-    if(last.status==='работает'&&last.oil>0&&last.oil<oilMin)
+    if(last.status==='работает'&&(last.schema||last.oil!==0)&&Number.isFinite(last.oil)&&last.oil<oilMin)
       alerts.push({type:'warn',msg:`${name} — дебит ${last.oil} т/сут ниже минимума ${oilMin} т/сут`});
 
     // Высокая обводнённость
-    if(last.wc>=wcMax)
+    if(Number.isFinite(last.wc)&&last.wc>=wcMax)
       alerts.push({type:'warn',msg:`${name} — обводнённость ${last.wc}% ≥ ${wcMax}%`});
   });
 
   if(!alerts.length){
-    document.getElementById('alerts_list').innerHTML='<div class="alert alert-ok"><div class="alert-icon">✅</div><div class="alert-text">Отклонений не обнаружено — все параметры в норме</div></div>';
+    document.getElementById('alerts_list').innerHTML='<div class="alert alert-ok"><div class="alert-icon">✅</div><div class="alert-text">Предупреждений нет по доступным записям и заданным порогам</div></div>';
     return;
   }
 
   document.getElementById('alerts_list').innerHTML = alerts.map(a=>`
     <div class="alert ${a.type==='warn'?'alert-warn':''}">
       <div class="alert-icon">${a.type==='red'?'🔴':'⚠️'}</div>
-      <div class="alert-text">${a.msg}</div>
+      <div class="alert-text">${safe(a.msg)}</div>
     </div>`).join('');
 }
 
@@ -642,7 +681,8 @@ function exportExcel() {
   const data = load();
   if(!data.length){alert('Нет данных для выгрузки');return;}
   const header = 'Дата;КП;Скважина;Нефть т/сут;Жидкость м³/сут;Давление атм;НД м;Ток А;Обводн.%;Статус;Причина;Примечание\n';
-  const rows = data.map(r=>`${r.dt};${r.kp||''};${r.well||''};${r.oil||0};${r.liq||0};${r.pres||0};${r.nd||0};${r.cur||0};${r.wc||0};${r.status};${r.reason||''};${r.note||''}`).join('\n');
+  const cell=v=>{let s=String(v??'');if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
+  const rows=data.map(r=>[r.dt,r.kp,r.well,r.oil,r.liq,r.pres,r.nd,r.cur,r.wc,r.status,r.reason,r.note].map(cell).join(';')).join('\n');
   const blob = new Blob(['\uFEFF'+header+rows],{type:'text/csv;charset=utf-8;'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -654,7 +694,8 @@ function exportExcel() {
 // ИНИЦИАЛИЗАЦИЯ
 // ══════════════════════════════════
 renderQuickStats();
-document.getElementById('rep_date').value = new Date().toISOString().split('T')[0];
+document.getElementById('rep_date').value=localDay(new Date());
+document.getElementById('page-report').addEventListener('input',invalidateReport);
 
 function goBack() {
     if(document.referrer && document.referrer !== '') {
@@ -675,40 +716,41 @@ function buildReport() {
   const shift = document.getElementById('rep_shift').value;
   const cdng = document.getElementById('rep_cdng').value || 'ЦДНГ';
   const fio = document.getElementById('rep_fio').value || '—';
-  const planOil = parseFloat(document.getElementById('rep_plan_oil').value)||0;
-
-  // Фильтруем по дате
-  const dateStr = date ? new Date(date).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}) : '';
-  const recs = dateStr ? data.filter(r=>r.dt.startsWith(dateStr)) : data;
+  invalidateReport();
+  const plan=readValues('rep_','plan_oil',true);if(!plan)return;
+  const planOil=plan.plan_oil;
+  if(!date){alert('Выберите дату');return}
+  const dateStr=date.split('-').reverse().join('.');
+  const recs=periodRows(data,date,shift);
 
   if(!recs.length) { alert('Нет данных за выбранную дату'); return; }
 
   const work = recs.filter(r=>r.status==='работает').length;
   const stop = recs.filter(r=>r.status==='простой').length;
-  const totalOil = recs.reduce((s,r)=>s+r.oil,0);
-  const totalLiq = recs.reduce((s,r)=>s+r.liq,0);
-  const avgWc = recs.length ? (recs.reduce((s,r)=>s+r.wc,0)/recs.length).toFixed(1) : 0;
-  const planFact = planOil ? (totalOil/planOil*100).toFixed(1) : '—';
+  const sum=k=>recs.every(r=>Number.isFinite(r[k]))?recs.reduce((s,r)=>s+r[k],0):null;
+  const totalOil=sum('oil'),totalLiq=sum('liq'),avgWc=mean(recs,'wc');
+  const planFact=planOil>0&&totalOil!==null?(totalOil/planOil*100).toFixed(1):null;
 
   const stops = recs.filter(r=>r.status==='простой');
   const stopList = stops.length ? stops.map(r=>`  • ${r.kp?'КП-'+r.kp+' ':''}СКВ-${r.well} — ${r.reason||'причина не указана'}`).join('\n') : '  Простоев нет';
 
-  const wellsList = recs.map(r=>`  ${r.kp?'КП-'+r.kp+'/':''}СКВ-${r.well.padEnd(6)} | Нефть: ${String(r.oil).padEnd(6)} т/сут | Жид: ${String(r.liq).padEnd(6)} м³/сут | ${r.status==='работает'?'✅':'🔴'} ${r.status}`).join('\n');
+  const wellsList = recs.map(r=>`  ${r.kp?'КП-'+r.kp+'/':''}СКВ-${r.well.padEnd(6)} | Нефть: ${String(r.oil??"—").padEnd(6)} т/сут | Жид: ${String(r.liq??"—").padEnd(6)} м³/сут | ${r.status==='работает'?'✅':'🔴'} ${r.status}`).join('\n');
 
   const now = new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 
   const report = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-СУТОЧНЫЙ РАПОРТ
+РАПОРТ ПО ПОСЛЕДНИМ ЗАМЕРАМ
 ${cdng} | ${dateStr||'все записи'} | ${shift}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ИТОГО:
   Скважин работает: ${work}
   Скважин в простое: ${stop}
-  Добыча нефти: ${totalOil.toFixed(1)} т/сут
-  Добыча жидкости: ${totalLiq.toFixed(1)} м³/сут
-  Средняя обводнённость: ${avgWc}%
-${planOil ? `  Выполнение плана: ${planFact}% (план ${planOil} т/сут)` : ''}
+Ремонт: ${recs.filter(r=>r.status==='ремонт').length} | Исследование: ${recs.filter(r=>r.status==='исследование').length}
+${recs.some(r=>!r.schema)?'В старых записях нули могут означать пропуск.\n':''}Сумма дебитов нефти: ${totalOil===null?'неполные данные':totalOil.toFixed(1)+' т/сут'}
+Сумма дебитов жидкости: ${totalLiq===null?'неполные данные':totalLiq.toFixed(1)+' м³/сут'}
+Средняя обводнённость по замерам: ${avgWc==='—'?'—':avgWc+'%'}
+${planOil>0?'Выполнение плана по дебиту: '+(planFact===null?'—':planFact+'%')+' (план '+planOil+' т/сут)':''}
 
 СКВАЖИНЫ:
 ${wellsList}
@@ -742,6 +784,7 @@ function copyReport() {
 function printReport() {
   if(!window._reportText) return;
   const win = window.open('','_blank');
+  if(!win){alert('Браузер заблокировал окно печати');return}
   win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Рапорт</title>
   <style>body{font-family:monospace;font-size:11px;padding:20px;color:#000;white-space:pre-wrap;}
   @media print{@page{margin:10mm}}</style></head>
@@ -754,13 +797,9 @@ function printReport() {
 // ЭКОНОМИЧЕСКИЙ ЭФФЕКТ
 // ══════════════════════════════════
 function calcEffect() {
-  const workers = +document.getElementById('ef_workers').value||5;
-  const shifts  = +document.getElementById('ef_shifts').value||15;
-  const before  = +document.getElementById('ef_before').value||30;
-  const after   = +document.getElementById('ef_after').value||5;
-  const rate    = +document.getElementById('ef_rate').value||300;
-  const stops   = +document.getElementById('ef_stops').value||0;
-  const loss    = +document.getElementById('ef_loss').value||50000;
+  document.getElementById('effect_result').textContent='';
+  const v=readValues('ef_','workers shifts before after rate stops loss');if(!v)return;
+  const {workers,shifts,before,after,rate,stops,loss}=v;
 
   // Экономия на отчётах
   const savedMin = (before - after) * workers * shifts;

@@ -172,6 +172,14 @@ footer {
 
 <!-- ВВОД -->
 <div id="tab-input" class="view active">
+  <details class="card" style="font-size:.76rem;line-height:1.55">
+    <summary style="cursor:pointer;font-weight:600">Как читать баланс жидкости</summary>
+    <p>Здесь сравниваются план и факт по скважинам, кустам и ЦДНГ за выбранную дату. Это не расчёт утечек и не баланс закачки и отбора. Вводите одну строку на скважину. При смене даты проверьте значения: предыдущий ввод остаётся в форме.</p>
+    <p><b>Единицы.</b> Нефть — т/сут, жидкость — м³/сут, газ — тыс. м³/сут. Например, 1 500 м³/сут газа введите как 1,5. Показатели суммируются раздельно.</p>
+    <p><b>Пример.</b> При плане жидкости 100 и факте 90 м³/сут отклонение равно 90 − 100 = −10 м³/сут. Выполнение — 90 / 100 × 100 = 90%. Если у второй скважины план и факт равны 50, по кусту получится 140 / 150 × 100 = 93,3%, а не среднее двух процентов.</p>
+    <p><b>Нули и пропуски.</b> При плане 100 и факте 0 выполнение равно 0%. При нулевом плане процент не определён. Пустое поле — нет данных. Если в заполненной строке не хватает значения, итог по этой колонке не выводится. Пустые строки не участвуют. Зелёная отметка от 95% — ориентир; полный план начинается со 100%.</p>
+    <p>В таблице сначала указан план, затем факт. В краткой сводке куста и отчёте — факт / план. Кнопка «Сохранить день» добавляет снимок итогов в историю, а не копию всей таблицы.</p>
+  </details>
   <div class="card">
     <div class="card-title">📋 ОБЩИЕ ДАННЫЕ</div>
     <div class="meta-grid">
@@ -216,7 +224,7 @@ footer {
 <!-- ИСТОРИЯ -->
 <div id="tab-history" class="view">
   <div class="card">
-    <div class="card-title">📈 ИСТОРИЯ — НАРАСТАЮЩИЙ ИТОГ</div>
+    <div class="card-title">📈 ИСТОРИЯ СОХРАНЁННЫХ ИТОГОВ</div>
     <div class="tbl-wrap">
       <table class="hist-tbl">
         <thead><tr>
@@ -241,16 +249,16 @@ footer {
       <div style="margin-bottom:6px;">3. В каждом кусте укажи название и количество скважин</div>
       <div style="margin-bottom:6px;">4. Введи данные: название скважины, план/факт нефти, жидкости, газа</div>
       <div style="margin-bottom:6px;">5. <b>⚙ РАССЧИТАТЬ</b> — считает отклонения и % по каждой скважине и кусту</div>
-      <div style="margin-bottom:6px;">6. <span style="color:#30D158;">Зелёный ≥ 95%</span> — план выполнен, <span style="color:#FF453A;">Красный</span> — не выполнен</div>
+      <div>6. Зелёный — от 95%, красный — ниже 95%. Полное выполнение — от 100%. Прочерк — нет данных или нельзя рассчитать процент.</div>
       <div style="margin-bottom:6px;">7. Вкладка <b>ИТОГ ЦДНГ</b> — сводный по всем кустам и месторождению</div>
-      <div style="margin-bottom:6px;">8. <b>💾 СОХРАНИТЬ ДЕНЬ</b> — запись в историю (до 90 дней)</div>
-      <div style="margin-bottom:6px;">9. <b>📤 ОТПРАВИТЬ</b> — полный отчёт текстом через Telegram/WhatsApp</div>
+      <div>8. «Сохранить день» — добавить запись в историю (до 90 снимков, включая повторные сохранения).</div>
+      <div>9. «Отправить отчёт» — подготовить текст для передачи или копирования.</div>
     </div>
   </div>
   <div class="card" style="border-top-color:rgba(255,159,10,0.5);">
     <div class="card-title" style="color:#FF9F0A;">⚠ ВАЖНО</div>
     <div style="font-size:0.72rem;color:#FF9F0A;line-height:1.7;">
-      Данные и история хранятся в памяти браузера. При очистке кэша удалятся. Отправляй отчёт ежедневно для резервной копии.
+      Очистка данных сайта удалит историю и черновик. Отправленный текст не восстанавливает форму автоматически.
     </div>
   </div>
 </div>
@@ -263,7 +271,8 @@ var pads = [];
 var padIdSeq = 0;
 
 document.addEventListener('DOMContentLoaded', function() {
-  document.getElementById('meta_date').value = new Date().toISOString().split('T')[0];
+  const now=new Date();
+  document.getElementById('meta_date').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   loadState();
   if(!pads.length) addPad();
   renderPads();
@@ -272,11 +281,12 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function switchTab(id, btn) {
+  if(id==='total'&&!calcAll())return;
   document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
   document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
   document.getElementById('tab-'+id).classList.add('active');
   btn.classList.add('active');
-  if(id==='total'){ collectFromDOM(); calcAll(); updateTotalView(); }
+  if(id==='total')updateTotalView();
   if(id==='history') renderHistory();
 }
 
@@ -301,6 +311,7 @@ function renderPads() {
   var c = document.getElementById('pads_container');
   c.innerHTML = '';
   pads.forEach(function(pad){ c.appendChild(buildPadEl(pad)); });
+  pads.forEach(p=>renderPadTable(p.id));
 }
 
 function buildPadEl(pad) {
@@ -309,7 +320,7 @@ function buildPadEl(pad) {
   div.id = 'pad-'+pad.id;
   div.innerHTML =
     '<div class="pad-header" onclick="togglePad('+pad.id+')">'+
-      '<div><div class="pad-name" id="pnl-'+pad.id+'">'+(pad.name||'Куст без названия')+'</div>'+
+      '<div><div class="pad-name" id="pnl-'+pad.id+'">'+esc(pad.name||'Куст без названия')+'</div>'+
       '<div class="pad-stats" id="pst-'+pad.id+'">'+pad.wells.length+' скважин</div></div>'+
       '<span class="pad-arrow" id="par-'+pad.id+'">▼</span>'+
     '</div>'+
@@ -320,12 +331,12 @@ function buildPadEl(pad) {
           'oninput="updatePadName('+pad.id+',this.value)"></div>'+
         '<div class="field"><label>Скважин</label>'+
           '<input type="number" min="1" max="50" value="'+pad.wells.length+'" '+
-          'oninput="resizePad('+pad.id+',this.value)"></div>'+
+    'onchange="this.value=resizePad('+pad.id+',this.value)"></div>'+
         '<button class="pad-del-btn" onclick="deletePad('+pad.id+')">✕</button>'+
       '</div>'+
       '<div class="tbl-wrap" id="ptbl-'+pad.id+'"></div>'+
     '</div>';
-  setTimeout(function(){ renderPadTable(pad.id); },0);
+
   return div;
 }
 
@@ -344,10 +355,14 @@ function updatePadName(id,val) {
 
 function resizePad(id,val) {
   var pad=pads.find(function(p){return p.id===id;}); if(!pad) return;
-  var n=Math.max(1,parseInt(val)||1);
+  var n=Number(val);
+  if(!Number.isInteger(n)||n<1||n>50){alert('Укажите от 1 до 50 скважин');return pad.wells.length}
+  if(n<pad.wells.length&&pad.wells.slice(n).some(activeWell)&&!confirm('Удалить заполненные строки после № '+n+'?'))return pad.wells.length;
+  if(n<pad.wells.length)pad.wells.length=n;
   while(pad.wells.length<n) pad.wells.push({name:'',op:'',of:'',lp:'',lf:'',gp:'',gf:''});
   pad.wellCount=n;
   renderPadTable(id);
+  return n;
 }
 
 function renderPadTable(padId) {
@@ -360,14 +375,14 @@ function renderPadTable(padId) {
     rows+='<tr data-pad="'+padId+'" data-idx="'+i+'">'+
       '<td class="left">'+(i+1)+'</td>'+
       '<td class="left"><input class="name-inp" placeholder="Скв." value="'+esc(w.name)+'" oninput="sw('+padId+','+i+',\'name\',this.value)"></td>'+
-      '<td><input type="number" placeholder="" value="'+esc(w.op)+'" oninput="sw('+padId+','+i+',\'op\',this.value);cr('+padId+','+i+')"></td>'+
-      '<td><input type="number" placeholder="" value="'+esc(w.of)+'" oninput="sw('+padId+','+i+',\'of\',this.value);cr('+padId+','+i+')"></td>'+
+      '<td><input type="number" step="any" min="0" placeholder="" value="'+esc(w.op)+'" oninput="sw('+padId+','+i+',\'op\',this.value);cr('+padId+','+i+')"></td>'+
+      '<td><input type="number" step="any" min="0" placeholder="" value="'+esc(w.of)+'" oninput="sw('+padId+','+i+',\'of\',this.value);cr('+padId+','+i+')"></td>'+
       '<td id="do_'+padId+'_'+i+'">—</td><td id="po_'+padId+'_'+i+'">—</td>'+
-      '<td><input type="number" placeholder="" value="'+esc(w.lp)+'" oninput="sw('+padId+','+i+',\'lp\',this.value);cr('+padId+','+i+')"></td>'+
-      '<td><input type="number" placeholder="" value="'+esc(w.lf)+'" oninput="sw('+padId+','+i+',\'lf\',this.value);cr('+padId+','+i+')"></td>'+
+      '<td><input type="number" step="any" min="0" placeholder="" value="'+esc(w.lp)+'" oninput="sw('+padId+','+i+',\'lp\',this.value);cr('+padId+','+i+')"></td>'+
+      '<td><input type="number" step="any" min="0" placeholder="" value="'+esc(w.lf)+'" oninput="sw('+padId+','+i+',\'lf\',this.value);cr('+padId+','+i+')"></td>'+
       '<td id="dl_'+padId+'_'+i+'">—</td><td id="pl_'+padId+'_'+i+'">—</td>'+
-      '<td><input type="number" placeholder="" value="'+esc(w.gp)+'" oninput="sw('+padId+','+i+',\'gp\',this.value)"></td>'+
-      '<td><input type="number" placeholder="" value="'+esc(w.gf)+'" oninput="sw('+padId+','+i+',\'gf\',this.value)"></td>'+
+      '<td><input type="number" step="any" min="0" placeholder="" value="'+esc(w.gp)+'" oninput="sw('+padId+','+i+',\'gp\',this.value)"></td>'+
+      '<td><input type="number" step="any" min="0" placeholder="" value="'+esc(w.gf)+'" oninput="sw('+padId+','+i+',\'gf\',this.value)"></td>'+
       '</tr>';
   }
   wrap.innerHTML=
@@ -386,9 +401,31 @@ function renderPadTable(padId) {
     '<td id="to_gp_'+padId+'">—</td><td id="to_gf_'+padId+'">—</td>'+
     '</tr></tfoot></table>';
   for(var i=0;i<n;i++) cr(padId,i);
+  calcPad(padId);
 }
+const columns=['op','of','lp','lf','gp','gf'];
+function activeWell(w){return !!String(w.name??'').trim()||columns.some(k=>String(w[k]??'').trim()!=='')}
+function amount(x){
+  const raw=String(x??'').trim().replace(',','.'),v=Number(raw);
+  if(!raw)return null;
+  return Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER?v:NaN;
+}
+function totals(wells){
+  const rows=wells.filter(activeWell),t={count:rows.length};
+  for(const k of columns){
+    const values=rows.map(w=>amount(w[k]));
+    t[k]=values.length&&values.every(Number.isFinite)?values.reduce((a,b)=>a+b,0):null;
+  }
+  return t;
+}
+function s(v){return Number.isFinite(v)?v.toFixed(1):'—'}
+function dev(f,p){return Number.isFinite(f)&&Number.isFinite(p)?s(f-p):'—'}
+function ratio(f,p){return Number.isFinite(f)&&p>0&&Number.isFinite(f/p*100)?f/p*100:null}
+function pct(f,p){const v=ratio(f,p);return v===null?'—':s(v)+'%'}
+function cls(f,p){const v=ratio(f,p);return v===null?'':v>=95?'ok':'bad'}
+function tint(f,p){return !cls(f,p)?'#8E8E93':cls(f,p)==='ok'?'#30D158':'#FF453A'}
 
-function sw(padId,i,key,val){ var p=pads.find(function(p){return p.id===padId;}); if(p&&p.wells[i]) p.wells[i][key]=val; }
+function sw(padId,i,key,val){const p=pads.find(p=>p.id===padId);if(p?.wells[i]){p.wells[i][key]=val;calcPad(padId)}}
 
 function cr(padId,i) {
   var pad=pads.find(function(p){return p.id===padId;}); if(!pad||!pad.wells[i]) return;
@@ -396,29 +433,25 @@ function cr(padId,i) {
   function dp(f,p,type){
     var id_d='d'+type+'_'+padId+'_'+i, id_p='p'+type+'_'+padId+'_'+i;
     var ed=document.getElementById(id_d), ep=document.getElementById(id_p); if(!ed||!ep) return;
-    if(+p&&+f){ ed.textContent=(+f-+p).toFixed(1); var pct=((+f/+p)*100).toFixed(1); ep.textContent=pct+'%'; ep.className=parseFloat(pct)>=95?'ok':'bad'; }
-    else { ed.textContent='—'; ep.textContent='—'; ep.className=''; }
+    f=amount(f);p=amount(p);
+    ed.textContent=dev(f,p);ep.textContent=pct(f,p);ep.className=cls(f,p);
   }
   dp(w.of,w.op,'o'); dp(w.lf,w.lp,'l');
 }
 
 function calcPad(padId) {
   var pad=pads.find(function(p){return p.id===padId;}); if(!pad) return null;
-  var t={op:0,of:0,lp:0,lf:0,gp:0,gf:0};
-  pad.wells.forEach(function(w){ t.op+=+w.op||0;t.of+=+w.of||0;t.lp+=+w.lp||0;t.lf+=+w.lf||0;t.gp+=+w.gp||0;t.gf+=+w.gf||0; });
-  function s(v){return v?v.toFixed(1):'0';}
-  function pct(f,p){return p?((f/p)*100).toFixed(1)+'%':'—';}
-  function cls(f,p){return p&&(f/p)*100>=95?'ok':'bad';}
-  function set(id,v,c){var el=document.getElementById(id);if(el){el.textContent=v;if(c)el.className=c;}}
+  var t=totals(pad.wells);
+  function set(id,v,c){var el=document.getElementById(id);if(el){el.textContent=v;el.className=c||'';}}
   set('to_op_'+padId,s(t.op)); set('to_of_'+padId,s(t.of));
-  set('to_od_'+padId,(t.of-t.op).toFixed(1));
+  set('to_od_'+padId,dev(t.of,t.op));
   set('to_opct_'+padId,pct(t.of,t.op),cls(t.of,t.op));
   set('to_lp_'+padId,s(t.lp)); set('to_lf_'+padId,s(t.lf));
-  set('to_ld_'+padId,(t.lf-t.lp).toFixed(1));
+  set('to_ld_'+padId,dev(t.lf,t.lp));
   set('to_lpct_'+padId,pct(t.lf,t.lp),cls(t.lf,t.lp));
   set('to_gp_'+padId,s(t.gp)); set('to_gf_'+padId,s(t.gf));
   var stats=document.getElementById('pst-'+padId);
-  if(stats) stats.textContent=pad.wells.length+' скв | Н:'+s(t.of)+'/'+s(t.op)+'т';
+  if(stats)stats.textContent=t.count+' скв | Н: '+s(t.of)+'/'+s(t.op)+' т/сут';
   return t;
 }
 
@@ -441,68 +474,76 @@ function collectFromDOM() {
 
 function calcAll() {
   collectFromDOM();
-  var g={op:0,of:0,lp:0,lf:0,gp:0,gf:0};
-  pads.forEach(function(pad){
-    for(var i=0;i<pad.wells.length;i++) cr(pad.id,i);
-    var t=calcPad(pad.id);
-    if(t){g.op+=t.op;g.of+=t.of;g.lp+=t.lp;g.lf+=t.lf;g.gp+=t.gp;g.gf+=t.gf;}
-  });
-  try{localStorage.setItem('bal_grand',JSON.stringify(g));}catch(e){}
+  const seen=new Set(),rows=[];
+  for(const pad of pads){
+    for(const [i,w] of pad.wells.entries()){
+      cr(pad.id,i);
+      const name=String(w.name??'').trim(),label=(pad.name||'Куст № '+pad.id)+', строка '+(i+1);
+      const tr=document.querySelector('[data-pad="'+pad.id+'"][data-idx="'+i+'"]');
+      if(tr?.querySelector('input:invalid')||columns.some(k=>Number.isNaN(amount(w[k])))){
+        alert(label+': проверьте числа. Отрицательные значения недопустимы.');return null
+      }
+      if(!activeWell(w))continue;
+      const key=JSON.stringify([pad.name.trim()||'№'+pad.id,name]);
+      if(name&&seen.has(key)){alert(label+': повтор скважины '+name);return null}
+      seen.add(key);rows.push(w);
+    }
+    calcPad(pad.id);
+  }
+  const g=totals(rows);
+  if(!rows.length||!rows.some(w=>columns.some(k=>Number.isFinite(amount(w[k]))))){alert('Введите план или факт хотя бы для одной скважины');return null}
   return g;
 }
 
 function updateTotalView() {
-  var g=null; try{g=JSON.parse(localStorage.getItem('bal_grand')||'null');}catch(e){}
-  if(!g) g=calcAll();
+  var g=totals(pads.flatMap(p=>p.wells));
   var date=document.getElementById('meta_date').value;
   var cdng=document.getElementById('meta_cdng').value;
-  document.getElementById('total_date_lbl').textContent=(date?'Дата: '+date:'')+(cdng?' | '+cdng:'');
-  function s(v){return v?v.toFixed(1):'—';}
-  function pct(f,p){return p?((f/p)*100).toFixed(1)+'%':'—';}
-  function dev(f,p){var d=(f-p).toFixed(1);return(f>=p?'+':'')+d;}
-  function cls(f,p){return'sum-val '+(p&&(f/p)*100>=95?'ok':'bad');}
+  const missing=columns.filter(k=>g[k]===null&&pads.some(p=>p.wells.some(w=>Number.isFinite(amount(w[k])))));
+  document.getElementById('total_date_lbl').textContent=(date?'Дата: '+date:'')+(cdng?' | '+cdng:'')+(missing.length?' · Прочерки: неполные данные по скважинам':'');
   document.getElementById('g_oil_plan').textContent=s(g.op)+' т/сут';
   document.getElementById('g_oil_fact').textContent=s(g.of)+' т/сут';
-  var od=document.getElementById('g_oil_dev');od.textContent=dev(g.of,g.op)+' т/сут';od.className=cls(g.of,g.op);
-  var op=document.getElementById('g_oil_pct');op.textContent=pct(g.of,g.op);op.className=cls(g.of,g.op);
+  var od=document.getElementById('g_oil_dev');od.textContent=dev(g.of,g.op)+' т/сут';od.className='sum-val '+cls(g.of,g.op);
+  var op=document.getElementById('g_oil_pct');op.textContent=pct(g.of,g.op);op.className='sum-val '+cls(g.of,g.op);
   document.getElementById('g_liq_plan').textContent=s(g.lp)+' м³/сут';
   document.getElementById('g_liq_fact').textContent=s(g.lf)+' м³/сут';
-  var lp=document.getElementById('g_liq_pct');lp.textContent=pct(g.lf,g.lp);lp.className=cls(g.lf,g.lp);
+  var lp=document.getElementById('g_liq_pct');lp.textContent=pct(g.lf,g.lp);lp.className='sum-val '+cls(g.lf,g.lp);
   document.getElementById('g_gas_plan').textContent=s(g.gp)+' тыс.м³/сут';
   document.getElementById('g_gas_fact').textContent=s(g.gf)+' тыс.м³/сут';
   var ps=document.getElementById('pads_summary');
   ps.innerHTML=pads.map(function(pad){
-    var t={op:0,of:0,lp:0,lf:0};
-    pad.wells.forEach(function(w){t.op+=+w.op||0;t.of+=+w.of||0;t.lp+=+w.lp||0;t.lf+=+w.lf||0;});
-    var pct=t.op?((t.of/t.op)*100).toFixed(0)+'%':'—';
-    var cls=t.op&&(t.of/t.op)*100>=95?'#30D158':'#FF453A';
+    var t=totals(pad.wells);
+    if(!t.count)return '';
+    var percent=pct(t.of,t.op),color=tint(t.of,t.op);
     return '<div class="card" style="margin-bottom:8px;">'+
       '<div style="display:flex;justify-content:space-between;margin-bottom:6px;">'+
-      '<span style="font-size:0.7rem;font-weight:600;color:#FFF;">'+(pad.name||'Куст без названия')+'</span>'+
-      '<span style="font-size:0.65rem;color:'+cls+';font-weight:700;">'+pct+'</span></div>'+
+      '<span style="font-size:0.7rem;font-weight:600;color:#FFF;">'+esc(pad.name||'Куст без названия')+'</span>'+
+      '<span style="font-size:0.65rem;color:'+color+';font-weight:700;">'+percent+'</span></div>'+
       '<div style="display:flex;gap:12px;font-size:0.65rem;font-family:Courier New,monospace;flex-wrap:wrap;">'+
-      '<span><span style="color:#8E8E93;">Н: </span>'+t.of.toFixed(1)+'/'+t.op.toFixed(1)+' т</span>'+
-      '<span><span style="color:#8E8E93;">Ж: </span>'+t.lf.toFixed(1)+'/'+t.lp.toFixed(1)+' м³</span>'+
-      '<span><span style="color:#8E8E93;">Скв: </span>'+pad.wells.length+'</span>'+
+      '<span>Н: '+s(t.of)+'/'+s(t.op)+' т/сут</span>'+
+      '<span>Ж: '+s(t.lf)+'/'+s(t.lp)+' м³/сут</span>'+
+      '<span>Скв: '+t.count+'</span>'+
       '</div></div>';
   }).join('');
 }
 
 function saveDay() {
-  var g=calcAll();
+  var g=calcAll();if(!g)return;
+  if(!document.getElementById('meta_date').value){alert('Выберите дату');return}
+  if(!columns.some(k=>Number.isFinite(g[k]))){alert('Нет полной колонки для сохранения. Заполните данные по всем введённым скважинам.');return}
   var entry={
     date:document.getElementById('meta_date').value,
     cdng:document.getElementById('meta_cdng').value,
     field:document.getElementById('meta_field').value,
     op:g.op,of:g.of,lp:g.lp,lf:g.lf,gp:g.gp,gf:g.gf,
-    pads:pads.length,ts:Date.now()
+    pads:pads.filter(p=>p.wells.some(activeWell)).length,ts:Date.now()
   };
   try{
     var h=JSON.parse(localStorage.getItem('bal_history')||'[]');
     h.unshift(entry); if(h.length>90)h=h.slice(0,90);
-    localStorage.setItem('bal_history',JSON.stringify(h));
+    if(!saveState())throw Error();
     localStorage.setItem('bal_comment',document.getElementById('tech_comment').value);
-    saveState();
+    localStorage.setItem('bal_history',JSON.stringify(h));
     alert('✅ Сохранено'); renderHistory();
   }catch(e){alert('Ошибка сохранения');}
 }
@@ -517,47 +558,39 @@ function renderHistory(){
     var h=JSON.parse(localStorage.getItem('bal_history')||'[]');
     if(!h.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:#636366;padding:20px;">Нет данных</td></tr>';return;}
     tbody.innerHTML=h.map(function(r){
-      var op=r.op?((r.of/r.op)*100).toFixed(0)+'%':'—';
-      var lp=r.lp?((r.lf/r.lp)*100).toFixed(0)+'%':'—';
-      var oc=r.op&&(r.of/r.op)*100>=95?'#30D158':'#FF453A';
-      var lc=r.lp&&(r.lf/r.lp)*100>=95?'#30D158':'#FF453A';
-      return'<tr><td class="left">'+r.date+'</td><td>'+(r.cdng||'—')+'</td>'+
-        '<td>'+(r.op?r.op.toFixed(0):'—')+'</td><td>'+(r.of?r.of.toFixed(0):'—')+'</td>'+
-        '<td style="color:'+oc+'">'+op+'</td>'+
-        '<td>'+(r.lp?r.lp.toFixed(0):'—')+'</td><td>'+(r.lf?r.lf.toFixed(0):'—')+'</td>'+
-        '<td style="color:'+lc+'">'+lp+'</td></tr>';
+      return '<tr><td class="left">'+esc(r.date)+'</td><td>'+esc(r.cdng||'—')+'</td>'+
+        '<td>'+s(r.op)+'</td><td>'+s(r.of)+'</td><td style="color:'+tint(r.of,r.op)+'">'+pct(r.of,r.op)+'</td>'+
+        '<td>'+s(r.lp)+'</td><td>'+s(r.lf)+'</td><td style="color:'+tint(r.lf,r.lp)+'">'+pct(r.lf,r.lp)+'</td></tr>';
     }).join('');
   }catch(e){tbody.innerHTML='';}
 }
 
 function shareAll(){
-  var g=calcAll();
+  var g=calcAll();if(!g)return;
   var date=document.getElementById('meta_date').value;
   var cdng=document.getElementById('meta_cdng').value;
   var field=document.getElementById('meta_field').value;
   var tech=document.getElementById('meta_tech').value;
   var comment=document.getElementById('tech_comment').value;
-  function s(v){return v?v.toFixed(1):'—';}
-  function pct(f,p){return p?((f/p)*100).toFixed(1)+'%':'—';}
+
   var text='🛢 СУТОЧНЫЙ БАЛАНС ЖИДКОСТИ\n';
   text+='📅 '+date+' | '+(cdng||'ЦДНГ')+'\n';
   if(field) text+='📍 '+field+'\n';
   if(tech) text+='👤 '+tech+'\n';
-  text+='━━━━━━━━━━━━━━━━\n';
+  text+='Факт / план · прочерк — нет полных данных или процент не определён\n';
   text+='🛢 НЕФТЬ: '+s(g.of)+'/'+s(g.op)+' т/сут ('+pct(g.of,g.op)+')\n';
   text+='💧 ЖИДКОСТЬ: '+s(g.lf)+'/'+s(g.lp)+' м³/сут ('+pct(g.lf,g.lp)+')\n';
   text+='⛽ ГАЗ: '+s(g.gf)+'/'+s(g.gp)+' тыс.м³/сут\n';
   text+='━━━━━━━━━━━━━━━━\n';
   pads.forEach(function(pad){
-    var t={op:0,of:0,lp:0,lf:0,gp:0,gf:0};
-    pad.wells.forEach(function(w){t.op+=+w.op||0;t.of+=+w.of||0;t.lp+=+w.lp||0;t.lf+=+w.lf||0;t.gp+=+w.gp||0;t.gf+=+w.gf||0;});
+    var t=totals(pad.wells);if(!t.count)return;
     text+='📍 '+(pad.name||'Куст')+':\n';
-    text+='  Нефть: '+t.of.toFixed(1)+'/'+t.op.toFixed(1)+' т ('+pct(t.of,t.op)+')\n';
-    text+='  Жидк.: '+t.lf.toFixed(1)+'/'+t.lp.toFixed(1)+' м³\n';
+    text+='  Нефть: '+s(t.of)+'/'+s(t.op)+' т/сут ('+pct(t.of,t.op)+')\n';
+    text+='  Жидкость: '+s(t.lf)+'/'+s(t.lp)+' м³/сут ('+pct(t.lf,t.lp)+')\n';
+    text+='  Газ: '+s(t.gf)+'/'+s(t.gp)+' тыс. м³/сут\n';
     pad.wells.forEach(function(w){
-      if(!w.name&&!w.op&&!w.of) return;
-      var wp=w.op?(((+w.of||0)/(+w.op))*100).toFixed(0)+'%':'—';
-      text+='    '+(w.name||'Скв.')+': '+((+w.of)||0).toFixed(1)+'т/'+((+w.lf)||0).toFixed(1)+'м³ ('+wp+')\n';
+      if(!activeWell(w))return;
+      text+='    '+(w.name||'Скв.')+': Н '+s(amount(w.of))+'/'+s(amount(w.op))+' т/сут, Ж '+s(amount(w.lf))+'/'+s(amount(w.lp))+' м³/сут, Г '+s(amount(w.gf))+'/'+s(amount(w.gp))+' тыс. м³/сут\n';
     });
   });
   if(comment) text+='━━━━━━━━━━━━━━━━\n💬 '+comment+'\n';
@@ -577,7 +610,8 @@ function saveState(){
         tech:document.getElementById('meta_tech').value
       }
     }));
-  }catch(e){}
+    return true;
+  }catch(e){return false}
 }
 
 function loadState(){
@@ -597,7 +631,7 @@ function loadState(){
 setInterval(saveState,30000);
 window.addEventListener('beforeunload',saveState);
 
-function esc(v){ return v?String(v).replace(/"/g,'&quot;').replace(/</g,'&lt;'):''; }
+function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')}
 </script>
 <script id="ata_desktop_share_fix_2026">
 /* ATA unified share: native on mobile, persistent local dialog on desktop. */
