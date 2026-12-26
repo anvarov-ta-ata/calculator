@@ -1,14 +1,14 @@
 {
   "brent": {
     "date": "2026-12-24",
-    "price": 88.22,
+    "price": 87.94,
     "previous": 88.22,
     "source": "Yahoo Finance · Brent futures (BZ=F)",
     "quoteTime": "2026-12-24T18:43:37+00:00"
   },
   "wti": {
     "date": "2026-12-24",
-    "price": 80.93,
+    "price": 80.63,
     "previous": 80.93,
     "source": "Yahoo Finance · WTI futures (CL=F)",
     "quoteTime": "2026-12-24T18:44:59+00:00"
@@ -49,14 +49,14 @@
   },
   "plat": {
     "date": "2026-12-24",
-    "price": 1378.4,
+    "price": 1377.6,
     "previous": 1378.4,
     "source": "Yahoo Finance · Platinum futures (PL=F)",
     "quoteTime": "2026-12-24T18:44:50+00:00"
   },
   "palladium": {
     "date": "2026-12-24",
-    "price": 929.6,
+    "price": 928.0,
     "previous": 929.6,
     "source": "Yahoo Finance · Palladium futures (PA=F)",
     "quoteTime": "2026-12-24T18:44:55+00:00"
