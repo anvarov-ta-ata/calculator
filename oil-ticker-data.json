@@ -21,28 +21,28 @@
   },
   "gold": {
     "date": "2026-12-24",
-    "price": 3646.7,
+    "price": 3651.5,
     "previous": 3646.7,
     "source": "Yahoo Finance · Gold futures (GC=F)",
     "quoteTime": "2026-12-24T18:44:57+00:00"
   },
   "silver": {
     "date": "2026-12-24",
-    "price": 42.753,
+    "price": 42.81,
     "previous": 42.753,
     "source": "Yahoo Finance · Silver futures (SI=F)",
     "quoteTime": "2026-12-24T18:44:59+00:00"
   },
   "copper": {
     "date": "2026-12-24",
-    "price": 5.5135,
+    "price": 5.5125,
     "previous": 5.5135,
     "source": "Yahoo Finance · Copper futures (HG=F)",
     "quoteTime": "2026-12-24T18:44:55+00:00"
   },
   "alum": {
     "date": "2026-12-24",
-    "price": 2644.5,
+    "price": 2624.5,
     "previous": 2644.5,
     "source": "Yahoo Finance · Aluminum futures (ALI=F)",
     "quoteTime": "2026-12-24T18:34:59+00:00"
