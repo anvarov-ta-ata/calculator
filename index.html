@@ -252,6 +252,77 @@ function ataSafeFilename(value){
   var _videoPlaying=false;
   var _refreshing=false;
 
+  // Екатеринбург, 01.01.2027 00:00. Исходный JPG остаётся неизменным.
+  var nyFile='00-new-year-2027.jpg';
+  var nyAt=Date.parse('2027-01-01T00:00:00+05:00');
+  var nyReady='',nyLoading=false,nyTimer;
+  function nyCaption(photo){
+    if(photo.naturalWidth!==1280||photo.naturalHeight!==720)return '';
+    var canvas=document.createElement('canvas');
+    canvas.width=1280;canvas.height=720;
+    var c=canvas.getContext('2d');
+    c.drawImage(photo,0,0);
+    // Восстановить фон в пределах заголовка, не трогая сияние.
+    var area=c.getImageData(48,126,584,138),p=area.data;
+    var original=p.slice();
+    for(var x=0;x<area.width;x++){
+      for(var y=2;y<135;y++){
+        var i=4*(y*area.width+x);
+        var weight=Math.min(1,x/7,(563-x)/9,(y-2)/6,(135-y)/7);
+        if(weight<=0)continue;
+        var a=x*4,b=4*(137*area.width+x);
+        for(var k=0;k<3;k++)p[i+k]=Math.round((1-weight)*p[i+k]+weight*(p[a+k]+(p[b+k]-p[a+k])*y/137));
+      }
+    }
+    // Сохраняем оригинальное начертание: С, НОВЫМ, ГОДОМ!
+    function word(sx,sy,w,h,dx,dy){
+      for(var row=0;row<h;row++)for(var col=0;col<w;col++){
+        var from=4*((row+sy-126)*area.width+col+sx-48);
+        var to=4*((row+dy-126)*area.width+col+dx-48);
+        if(original[from]<32)continue;
+        for(var channel=0;channel<3;channel++)p[to+channel]=original[from+channel];
+      }
+    }
+    word(53,135,46,48,53,171);
+    word(57,197,254,57,109,168);
+    word(332,197,253,57,374,168);
+    c.putImageData(area,48,126);
+    return canvas.toDataURL('image/png');
+  }
+  function nySync(){
+    clearTimeout(nyTimer);
+    var left=nyAt-Date.now();
+    if(left>0){nyTimer=setTimeout(nySync,Math.min(left,2147483647));return;}
+    var item=_items.find(function(it){return it.name===nyFile;});
+    if(!item)return;
+    if(!nyReady){
+      if(nyLoading)return;
+      nyLoading=true;
+      var photo=new Image(),local=SLIDES_DIR+nyFile;
+      photo.crossOrigin='anonymous';
+      photo.onerror=function(){
+        if(photo.getAttribute('src')===local&&item.url!==local){photo.src=item.url;return;}
+        nyLoading=false;
+      };
+      photo.onload=function(){
+        nyLoading=false;
+        try{nyReady=nyCaption(photo);}catch(e){return;}
+        if(nyReady)nySync();
+      };
+      photo.src=local;
+      return;
+    }
+    if(item.media&&item.media.src!==nyReady){
+      item.media.style.display='';
+      item.media.src=nyReady;
+    }
+    var zoom=document.getElementById('slb_img');
+    if(zoom&&zoom.getAttribute('src')===item.url)zoom.src=nyReady;
+  }
+  window.addEventListener('pageshow',nySync);
+  window.addEventListener('online',nySync);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)nySync();});
+
   function _isMedia(path){ return IMAGE_RE.test(path)||VIDEO_RE.test(path); }
   function _type(path){ return VIDEO_RE.test(path)?'video':'image'; }
   function _normIndex(n){ var N=_items.length; return N?((n%N)+N)%N:0; }
@@ -388,7 +459,7 @@ function ataSafeFilename(value){
       img.draggable=false;
       img.alt=item.name||('Слайд '+(index+1));
       img.decoding='async';
-      img.src=item.url;
+      img.src=item.name===nyFile&&nyReady?nyReady:item.url;
       img.onerror=function(){wrap.style.background='#111';img.style.display='none';var m=document.createElement('div');m.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;color:#8e8e93;font-size:.6rem;text-align:center';m.textContent='Не удалось загрузить '+item.name;wrap.appendChild(m);};
       wrap.appendChild(img);item.media=img;
     }
@@ -459,7 +530,7 @@ function ataSafeFilename(value){
     if(window._sliderSwiped){window._sliderSwiped=false;return;}
     if(e&&e.target&&e.target.closest&&e.target.closest('video,button,#slider_icon,#slider_refresh'))return;
     var item=_current();
-    if(item&&item.type==='image')openSliderLightbox(item.url);
+    if(item&&item.type==='image')openSliderLightbox(item.name===nyFile&&nyReady?nyReady:item.url);
   };
 
   window.openSliderLightbox=function(src){
@@ -529,6 +600,7 @@ function ataSafeFilename(value){
     _clearTimer();_videoPlaying=false;
     _items.forEach(function(item){if(item.type==='video'&&item.media){try{item.media.pause();}catch(e){}}if(item.el&&item.el.parentNode)item.el.parentNode.removeChild(item.el);});
     _items=_makeItems(paths);
+    nySync();
     _cur=0;
     if(oldPath){for(var i=0;i<_items.length;i++)if(_items[i].path===oldPath){_cur=i;break;}}
     if(!_items.length){_showEmpty('Добавь фото или короткое видео в папку slides/ репозитория.');return;}
