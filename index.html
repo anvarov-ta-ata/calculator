@@ -327,6 +327,7 @@ function ataSafeFilename(value){
 
   // Екатеринбург, 01.01.2027 00:00. Исходный JPG остаётся неизменным.
   var nyFile='00-new-year-2027.jpg';
+  var snowSlides=[nyFile,'01-sutorminskoe-winter-morning.png','slide1.jpg','slide4.jpg','slide10.jpg','slide16 (1).jpg'];
   var nyAt=Date.parse('2027-01-01T00:00:00+05:00');
   var nyReady='',nyLoading=false,nyTimer;
   function nyCaption(photo){
@@ -535,7 +536,7 @@ function ataSafeFilename(value){
       img.src=item.name===nyFile&&nyReady?nyReady:item.url;
       img.onerror=function(){wrap.style.background='#111';img.style.display='none';var m=document.createElement('div');m.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;color:#8e8e93;font-size:.6rem;text-align:center';m.textContent='Не удалось загрузить '+item.name;wrap.appendChild(m);};
       wrap.appendChild(img);item.media=img;
-      if(item.name===nyFile){
+      if(snowSlides.indexOf(item.name)!==-1){
         var snow=document.createElement('div');
         snow.className='ata-ny-snow';
         snow.setAttribute('aria-hidden','true');
