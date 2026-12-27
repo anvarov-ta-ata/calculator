@@ -216,6 +216,24 @@ function ataSafeFilename(value){
 
 <!-- ===== УНИВЕРСАЛЬНЫЙ МЕДИА-СЛАЙДЕР: slides/ ===== -->
 <style id="ata_media_slider_style">
+#hero_slider .ata-ny-walker{
+  position:absolute;bottom:20px;left:30px;right:30px;height:70px;
+  pointer-events:none;user-select:none;z-index:3;
+  animation:ata-ny-cross 17.28s linear infinite alternate;
+}
+#hero_slider .ata-ny-walker::before{
+  content:"";display:block;width:70px;height:70px;margin-left:-35px;
+  background:center/contain no-repeat url("assets/ata-snowman-2027.gif");
+  filter:drop-shadow(0 2px 2px rgba(0,12,30,.42));
+  animation:ata-ny-turn 34.56s steps(1,end) infinite;
+}
+@keyframes ata-ny-cross{from{transform:translateX(0)}to{transform:translateX(100%)}}
+@keyframes ata-ny-turn{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+@media (max-width:600px){
+  #hero_slider .ata-ny-walker{animation-duration:9.6s}
+  #hero_slider .ata-ny-walker::before{animation-duration:19.2s}
+}
+@media (prefers-reduced-motion:reduce){#hero_slider .ata-ny-walker{display:none}}
 #hero_slider .ata-ny-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:1}
 #hero_slider .ata-ny-snow i{position:absolute;top:-5px;border-radius:50%;background:#fff;animation:ata-ny-fall linear infinite paused}
 #hero_slider .slider-media-item.active .ata-ny-snow i{animation-play-state:running}
@@ -238,6 +256,7 @@ function ataSafeFilename(value){
   <div id="slider_track" style="position:relative;width:100%;height:210px;overflow:hidden">
     <div id="slider_empty">Загрузка медиа из папки slides/…</div>
   </div>
+  <span class="ata-ny-walker" aria-hidden="true"></span>
   <div id="slider_dots" style="position:absolute;bottom:7px;left:40px;right:62px;display:flex;justify-content:center;gap:5px;pointer-events:none;z-index:7"></div>
   <div id="slider_counter">0 / 0</div>
   <div id="slider_refresh" onclick="sliderRefreshMedia();event.stopPropagation();" title="Обновить список фото и видео">↻</div>
