@@ -223,7 +223,7 @@ function ataSafeFilename(value){
 }
 #hero_slider .ata-ny-walker::before{
   content:"";display:block;width:70px;height:70px;margin-left:-35px;
-  background:center/contain no-repeat url("assets/ata-snowman-2027.gif");
+  background:center/contain no-repeat url("assets/ata-blue-walk.webp");
   filter:drop-shadow(0 2px 2px rgba(0,12,30,.42));
   animation:ata-ny-turn 34.56s steps(1,end) infinite;
 }
@@ -233,7 +233,51 @@ function ataSafeFilename(value){
   #hero_slider .ata-ny-walker{animation-duration:9.6s}
   #hero_slider .ata-ny-walker::before{animation-duration:19.2s}
 }
-@media (prefers-reduced-motion:reduce){#hero_slider .ata-ny-walker{display:none}}
+#hero_slider .ata-ny-walker.is-throwing,
+#hero_slider .ata-ny-walker.is-throwing::before{animation-play-state:paused}
+#hero_slider .ata-ny-walker.is-throwing::before{visibility:hidden}
+#hero_slider .ata-ny-walker.is-throwing::after{
+  content:"";position:absolute;left:-35px;top:0;width:70px;height:70px;
+  background:url("assets/ata-throw.webp") 0 0/200% 100% no-repeat;
+  filter:drop-shadow(0 2px 2px rgba(0,12,30,.42));transform-origin:50% 95%;
+  animation:ata-windup 1s both;
+}
+@keyframes ata-windup{
+  0%{transform:scale(.97)}
+  36%{transform:rotate(8deg) scale(1,.95)}
+  44.99%{background-position:0 0}
+  45%,100%{background-position:100% 0}
+  53%{transform:rotate(-5deg) scale(1.05)}
+  100%{transform:none}
+}
+#hero_slider .ata-snow-hit{position:absolute;width:0;height:0;pointer-events:none;z-index:5}
+#hero_slider .ata-snow-hit::before,#hero_slider .ata-snow-hit::after{
+  content:"";position:absolute;pointer-events:none;opacity:0;
+}
+#hero_slider .ata-snow-hit::before{
+  width:64px;height:64px;margin:-32px;border-radius:50%;
+  background:radial-gradient(circle at 34% 26%,white 14%,#f0faff 48%,#b5cfe3 80%);
+  box-shadow:0 2px 6px #17396055,inset 0 0 5px white;
+  animation:ata-snow-flight .52s .45s ease-in forwards;
+}
+@keyframes ata-snow-flight{
+  0%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(.12)}
+  55%{transform:translate(calc(var(--sx) * .45),-19px) scale(.38)}
+  99%{opacity:1}
+  100%{opacity:0;transform:translate(0,0) scale(1)}
+}
+#hero_slider .ata-snow-hit::after{
+  width:154px;height:154px;margin:-77px;background:center/contain no-repeat url("assets/ata-splat.webp");
+  filter:drop-shadow(0 2px 2px #16406555);
+  animation:ata-stuck-snow 7s .96s both;
+}
+@keyframes ata-stuck-snow{
+  0%{opacity:0;transform:scale(.4)}
+  1.5%{opacity:1;transform:scale(1.08)}
+  4%,70%{opacity:1;transform:none}
+  100%{opacity:0;transform:translateY(24px) scale(.78,.93)}
+}
+@media (prefers-reduced-motion:reduce){#hero_slider .ata-ny-walker,#hero_slider .ata-snow-hit{display:none}}
 #hero_slider .ata-ny-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:1}
 #hero_slider .ata-ny-snow i{position:absolute;top:-5px;border-radius:50%;background:#fff;animation:ata-ny-fall linear infinite paused}
 #hero_slider .slider-media-item.active .ata-ny-snow i{animation-play-state:running}
@@ -670,7 +714,43 @@ function ataSafeFilename(value){
 
   window.sliderRefreshMedia=function(){_refresh(true);};
 
+  function startSnowThrows(){
+    var hero=document.getElementById('hero_slider');
+    if(!hero||!hero.querySelector||!window.matchMedia)return;
+    var walker=hero.querySelector('.ata-ny-walker');
+    if(!walker)return;
+    var reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    var pose=new Image(),snow=new Image();
+    pose.src='assets/ata-throw.webp';
+    snow.src='assets/ata-splat.webp';
+    function attempt(){
+      if(!hero.isConnected)return;
+      var zoom=document.getElementById('slider_lightbox');
+      var box=hero.getBoundingClientRect();
+      if(reduced.matches||document.hidden||_paused||_videoPlaying||!_items.length||
+         (zoom&&zoom.style.display==='block')||box.width<160||box.top<0||box.bottom>window.innerHeight||
+         !pose.naturalWidth||!snow.naturalWidth){
+        setTimeout(attempt,3000);return;
+      }
+      walker.classList.add('is-throwing');
+      var source=walker.getBoundingClientRect(),cx=source.left-box.left;
+      var x=box.width*(cx<box.width/2 ? .69 : .31),y=box.height*.43;
+      var hit=document.createElement('span');
+      hit.className='ata-snow-hit';
+      hit.setAttribute('aria-hidden','true');
+      hit.style.left=x+'px';hit.style.top=y+'px';
+      hit.style.setProperty('--sx',(cx+18-x)+'px');
+      hit.style.setProperty('--sy',(source.top-box.top+25-y)+'px');
+      hero.appendChild(hit);
+      setTimeout(function(){walker.classList.remove('is-throwing');},1100);
+      setTimeout(function(){hit.remove();},8200);
+      setTimeout(attempt,16000);
+    }
+    setTimeout(attempt,4000);
+  }
+
   function initSlider(){
+    startSnowThrows();
     var cached=_cacheRead(false);
     if(cached&&cached.length)_setItems(cached);
     else _showEmpty('Загрузка медиа из папки slides/…');
