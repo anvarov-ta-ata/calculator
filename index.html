@@ -154,7 +154,7 @@ function ataSafeFilename(value){
         <button id="ticker_pause_btn" onclick="(function(btn){var t=document.getElementById('ticker_track');if(!t)return;btn._s=((btn._s||0)+1)%4;var m=[{d:90,i:'⏸',label:'Медленно — пауза'},{d:0,i:'▶',label:'Пауза — продолжить быстро'},{d:30,i:'⏸',label:'Быстро — обычная скорость'},{d:45,i:'⏸',label:'Обычная скорость — медленнее'}][btn._s];if(!m.d){t.style.animationPlayState='paused';}else{var a=typeof t.getAnimations==='function'?t.getAnimations().find(function(x){return x.animationName==='ticker-scroll';}):null;if(a&&typeof a.updatePlaybackRate==='function'){a.updatePlaybackRate(90/m.d);}else{t.style.animationDuration=m.d+'s';}t.style.animationPlayState='running';}btn.textContent=m.i;btn.title=m.label;btn.setAttribute('aria-label',m.label);})(this)" style="background:none;border:1px solid rgba(255,255,255,.15);border-radius:4px;color:#8e8e93;font-size:.55rem;padding:1px 5px;cursor:pointer;margin-left:2px;font-family:var(--font-head)" title="Медленно — пауза" aria-label="Медленно — пауза">⏸</button>
     </div>
     <div id="ticker_track" style="display:flex;gap:0;white-space:nowrap;animation:ticker-scroll 90s linear infinite;will-change:transform;transition:animation-play-state 0.1s">
-        <div class="tick-item"><span class="tick-label" id="ata_ny_greeting" style="font-size:.8rem;font-weight:600;color:#e0943a"></span></div>
+        <div class="tick-item"><span class="tick-label" id="ata_ny_greeting" style="font-size:.8rem;font-weight:600;color:#e0943a;font-variant-numeric:tabular-nums"></span></div>
         <div class="tick-item"><span class="tick-label">🇺🇸 USD/RUB</span><span class="tick-val" style="color:#e0943a" id="t_usd_rub">—</span></div>
         <div class="tick-item"><span class="tick-label">🇪🇺 EUR/RUB</span><span class="tick-val" style="color:#5abeea" id="t_eur_rub">—</span></div>
         <div class="tick-item"><span class="tick-label">🇨🇳 CNY/RUB</span><span class="tick-val" style="color:#e0e06a" id="t_cny_rub">—</span></div>
@@ -216,6 +216,15 @@ function ataSafeFilename(value){
 
 <!-- ===== УНИВЕРСАЛЬНЫЙ МЕДИА-СЛАЙДЕР: slides/ ===== -->
 <style id="ata_media_slider_style">
+#hero_slider .ata-ny-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:1}
+#hero_slider .ata-ny-snow i{position:absolute;top:-5px;border-radius:50%;background:#fff;animation:ata-ny-fall linear infinite paused}
+#hero_slider .slider-media-item.active .ata-ny-snow i{animation-play-state:running}
+@keyframes ata-ny-fall{
+  0%{transform:translate(0,0)}
+  45%{transform:translate(var(--drift),100px)}
+  100%{transform:translate(0,220px)}
+}
+@media (prefers-reduced-motion:reduce){#hero_slider .ata-ny-snow{display:none}}
 #hero_slider .slider-media-item{position:absolute;inset:0;width:100%;height:210px;opacity:0;z-index:1;pointer-events:none;transition:opacity .7s ease;background:#000}
 #hero_slider .slider-media-item.active{opacity:1;z-index:2;pointer-events:auto}
 #hero_slider .slider-media-item img,#hero_slider .slider-media-item video{width:100%;height:210px;display:block;object-fit:cover;object-position:center center;background:#000;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -463,6 +472,24 @@ function ataSafeFilename(value){
       img.src=item.name===nyFile&&nyReady?nyReady:item.url;
       img.onerror=function(){wrap.style.background='#111';img.style.display='none';var m=document.createElement('div');m.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;color:#8e8e93;font-size:.6rem;text-align:center';m.textContent='Не удалось загрузить '+item.name;wrap.appendChild(m);};
       wrap.appendChild(img);item.media=img;
+      if(item.name===nyFile){
+        var snow=document.createElement('div');
+        snow.className='ata-ny-snow';
+        snow.setAttribute('aria-hidden','true');
+        for(var flake=0;flake<28;flake++){
+          var dot=document.createElement('i');
+          var size=1.3+(flake*7%11)*0.16;
+          dot.style.left=(1.5+flake*3.55)+'%';
+          dot.style.width=dot.style.height=size+'px';
+          dot.style.opacity=String(0.25+(flake*13%9)*0.05);
+          dot.style.setProperty('--drift',((flake%2?1:-1)*(6+flake*3%13))+'px');
+          var duration=8+(flake*17%15)*0.45;
+          dot.style.animationDuration=duration+'s';
+          dot.style.animationDelay=-(flake*0.618034%1)*duration+'s';
+          snow.appendChild(dot);
+        }
+        wrap.appendChild(snow);
+      }
     }
     track.appendChild(wrap);item.el=wrap;
     return wrap;
@@ -4167,12 +4194,19 @@ window.addEventListener('load',()=>{fetchTicker(),setInterval(fetchTicker,3e5);
   function refreshGreeting(){
     clearTimeout(timer);
     const left=midnight-Date.now();
-    const greeting=left>0?'С наступающим Новым 2027 годом!':'С Новым годом!';
+    let greeting='С Новым годом!';
+    if(left>0){
+      const seconds=Math.ceil(left/1000);
+      const days=Math.floor(seconds/86400);
+      const clock=[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]
+        .map(n=>String(n).padStart(2,'0')).join(':');
+      greeting='С наступающим Новым 2027 годом!  ·  До Нового года: '+(days?days+' д. ':'')+clock;
+    }
     for(const id of ['ata_ny_greeting','ata_ny_greeting_clone']){
       const label=document.getElementById(id);
       if(label && label.textContent!==greeting)label.textContent=greeting;
     }
-    if(left>0)timer=setTimeout(refreshGreeting,Math.min(left,2147483647));
+    if(left>0&&!document.hidden)timer=setTimeout(refreshGreeting,left%1000||1000);
   }
   refreshGreeting();
   window.addEventListener('pageshow',refreshGreeting);
