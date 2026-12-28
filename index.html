@@ -499,11 +499,37 @@ function ataSafeFilename(value){
     });
   }
 
+  function _loadBanner(item,img,wrap){
+    var file=encodeURIComponent(item.name);
+    var local=SLIDES_DIR+file;
+    var backup='https://raw.githubusercontent.com/anvarov-ta-ata/calculator/main/slides/'+file;
+    var sources=[local,item.url===local?backup:item.url];
+    if(item.name===nyFile&&nyReady)sources.unshift(nyReady);
+    if(item.warning){item.warning.remove();item.warning=null;}
+    item.failed=false;
+    img.style.display='block';
+    img.onload=function(){item.loadedUrl=img.getAttribute('src');};
+    img.onerror=function(){
+      if(sources.length){img.src=sources.shift();return;}
+      img.onerror=null;
+      item.failed=true;
+      img.style.display='none';
+      var m=document.createElement('div');
+      m.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;color:#8e8e93;font-size:.6rem;text-align:center';
+      m.textContent='Не удалось загрузить '+item.name+'. Нажмите ↻ для повтора.';
+      item.warning=m;wrap.appendChild(m);
+    };
+    img.src=sources.shift();
+  }
+
   function _ensureLoaded(index){
     if(!_items.length)return null;
     index=_normIndex(index);
     var item=_items[index];
-    if(item.el)return item.el;
+    if(item.el){
+      if(item.failed&&index===_cur)_loadBanner(item,item.media,item.el);
+      return item.el;
+    }
     var track=document.getElementById('slider_track');
     if(!track)return null;
 
@@ -533,8 +559,7 @@ function ataSafeFilename(value){
       img.draggable=false;
       img.alt=item.name||('Слайд '+(index+1));
       img.decoding='async';
-      img.src=item.name===nyFile&&nyReady?nyReady:item.url;
-      img.onerror=function(){wrap.style.background='#111';img.style.display='none';var m=document.createElement('div');m.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;color:#8e8e93;font-size:.6rem;text-align:center';m.textContent='Не удалось загрузить '+item.name;wrap.appendChild(m);};
+      _loadBanner(item,img,wrap);
       wrap.appendChild(img);item.media=img;
       if(snowSlides.indexOf(item.name)!==-1){
         var snow=document.createElement('div');
@@ -582,6 +607,9 @@ function ataSafeFilename(value){
     _ensureLoaded(_cur);
     _ensureLoaded(_cur+1);
     _ensureLoaded(_cur-1);
+    for(var ahead=2;ahead<=3;ahead++){
+      if(_items[_normIndex(_cur+ahead)].type==='image')_ensureLoaded(_cur+ahead);
+    }
     if(prev!==_cur)_pauseOtherVideos(_cur);
 
     _items.forEach(function(item,i){
@@ -622,7 +650,7 @@ function ataSafeFilename(value){
     if(window._sliderSwiped){window._sliderSwiped=false;return;}
     if(e&&e.target&&e.target.closest&&e.target.closest('video,button,#slider_icon,#slider_refresh'))return;
     var item=_current();
-    if(item&&item.type==='image')openSliderLightbox(item.name===nyFile&&nyReady?nyReady:item.url);
+    if(item&&item.type==='image')openSliderLightbox(item.name===nyFile&&nyReady?nyReady:(item.loadedUrl||item.url));
   };
 
   window.openSliderLightbox=function(src){
@@ -672,8 +700,11 @@ function ataSafeFilename(value){
         var paths=items.filter(function(item){return item&&item.type==='file'&&_isMedia(item.name);}).map(function(item){return item.download_url;});
         if(!paths.length)throw new Error('В папке GitHub slides нет медиа');
         return paths;
-      });
+      }).catch(_manifestPaths);
     }
+    return _manifestPaths();
+  }
+  function _manifestPaths(){
     return fetch('slides/manifest.json',{cache:'no-store'}).then(function(r){
       if(!r.ok)throw new Error('slides/manifest.json '+r.status);
       return r.json();
@@ -713,7 +744,11 @@ function ataSafeFilename(value){
     }).finally(function(){_refreshing=false;if(icon)icon.textContent='↻';});
   }
 
-  window.sliderRefreshMedia=function(){_refresh(true);};
+  function _retryBanners(){
+    _items.forEach(function(item){if(item.failed)_loadBanner(item,item.media,item.el);});
+  }
+  window.addEventListener('online',_retryBanners);
+  window.sliderRefreshMedia=function(){_retryBanners();_refresh(true);};
 
   function startSnowThrows(){
     var hero=document.getElementById('hero_slider');
