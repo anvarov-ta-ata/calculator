@@ -1,44 +1,44 @@
 {
   "brent": {
     "date": "2026-12-31",
-    "price": 89.99,
+    "price": 90.26,
     "previous": 84.32,
     "source": "Yahoo Finance · Brent futures (BZ=F)",
-    "quoteTime": "2026-12-31T17:04:56+00:00"
+    "quoteTime": "2026-12-31T21:59:50+00:00"
   },
   "wti": {
     "date": "2026-12-31",
-    "price": 80.94,
+    "price": 80.64,
     "previous": 76.36,
     "source": "Yahoo Finance · WTI futures (CL=F)",
-    "quoteTime": "2026-12-31T17:04:56+00:00"
+    "quoteTime": "2026-12-31T21:59:58+00:00"
   },
   "urals": {
     "date": "2026-12-31",
-    "price": 52.05843491,
+    "price": 52.20843491,
     "previous": 47.61843491,
     "source": "TankerMap / KuzTerm · Urals daily close (indicative)"
   },
   "gold": {
     "date": "2026-12-31",
-    "price": 3593.7,
+    "price": 3588.9,
     "previous": 3533.6,
     "source": "Yahoo Finance · Gold futures (GC=F)",
-    "quoteTime": "2026-12-31T17:04:57+00:00"
+    "quoteTime": "2026-12-31T21:59:55+00:00"
   },
   "silver": {
     "date": "2026-12-31",
-    "price": 42.77,
+    "price": 42.54,
     "previous": 40.569,
     "source": "Yahoo Finance · Silver futures (SI=F)",
-    "quoteTime": "2026-12-31T17:04:58+00:00"
+    "quoteTime": "2026-12-31T21:59:58+00:00"
   },
   "copper": {
     "date": "2026-12-31",
-    "price": 6.048,
+    "price": 6.026,
     "previous": 5.4795,
     "source": "Yahoo Finance · Copper futures (HG=F)",
-    "quoteTime": "2026-12-31T17:04:59+00:00"
+    "quoteTime": "2026-12-31T21:59:59+00:00"
   },
   "alum": {
     "date": "2026-12-31",
@@ -49,16 +49,16 @@
   },
   "plat": {
     "date": "2026-12-31",
-    "price": 1462.0,
+    "price": 1450.9,
     "previous": 1370.1,
     "source": "Yahoo Finance · Platinum futures (PL=F)",
-    "quoteTime": "2026-12-31T17:04:59+00:00"
+    "quoteTime": "2026-12-31T21:59:58+00:00"
   },
   "palladium": {
     "date": "2026-12-31",
-    "price": 957.0,
+    "price": 951.5,
     "previous": 892.5,
     "source": "Yahoo Finance · Palladium futures (PA=F)",
-    "quoteTime": "2026-12-31T17:04:05+00:00"
+    "quoteTime": "2026-12-31T21:59:55+00:00"
   }
 }
